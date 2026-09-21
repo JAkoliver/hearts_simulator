@@ -436,6 +436,10 @@ int main(int argc, char** argv) {
     bool search_defenders = false;
     bool resume_flag = false;
     std::string attacker_path;
+    // round-12 passing audit (docs/passing_audit_r12_prereg.md)
+    bool pass_audit = false, force_raw = false;
+    int pass_candidates = 24, pass_k = 24, pass_seed_off = 7;
+    std::string anchor_path;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -473,6 +477,12 @@ int main(int argc, char** argv) {
         else if (a == "--c-puct") tree_c_puct = std::stof(next());
         else if (a == "--uniform-sampling") uniform = true;
         else if (a == "--pass-search") pass_search = true;
+        else if (a == "--pass-audit") pass_audit = true;
+        else if (a == "--pass-audit-force-raw") force_raw = true;
+        else if (a == "--pass-candidates") pass_candidates = std::stoi(next());
+        else if (a == "--pass-k") pass_k = std::stoi(next());
+        else if (a == "--pass-seed-offset") pass_seed_off = std::stoi(next());
+        else if (a == "--anchor-model") anchor_path = next();
         else if (a == "--selftest") selftest = true;
         else if (a == "--cuda") use_cuda = true;
         else if (a == "--bf16") use_bf16 = true;
@@ -823,6 +833,147 @@ int main(int argc, char** argv) {
         }
         cfg.belief_backend = std::make_shared<DirectBackend>(std::move(bm), device);
     }
+    if (pass_audit) {
+        // ------------------------------------------------------------------
+        // Round-12 passing audit (docs/passing_audit_r12_prereg.md §2).
+        // Per deal d (one env RNG sequence per --seed; the pass direction
+        // rotates with the env's deal count exactly as in a match): the
+        // AUDITED seat = d % 4. Arm R: every seat plays the RAW opponent
+        // module (the champion of record; passing included). Arm S: same
+        // deal, same policies, except the audited seat's three pass picks
+        // come from the SEARCH pass (SearchPlayer::ChoosePass through
+        // ChooseAction; play after the pass stays raw). Play is deterministic
+        // argmax, so the arms are identical unless the pass differs.
+        // --anchor-model: the three non-audited seats use that trace instead
+        // (block D). --pass-audit-force-raw: arm S passes raw too (null
+        // contract 2 - the arms must then be bitwise identical).
+        // Search seed per deal = seed + pass_seed_off + d (fresh SearchPlayer
+        // on a shared backend; cheap).
+        // ------------------------------------------------------------------
+        MatchRawPolicy raw_opp(opp_model, odim);
+        std::unique_ptr<MatchRawPolicy> anchor;
+        int adim = 0;
+        if (!anchor_path.empty()) {
+            torch::jit::script::Module am;
+            try {
+                am = torch::jit::load(anchor_path);
+                am.eval();
+            } catch (const c10::Error& e) {
+                std::cerr << "Failed to load anchor model: " << e.what() << "\n";
+                return 1;
+            }
+            adim = ProbeObsDim(am);
+            if (adim != 556 && adim != 882) {
+                std::cerr << "--anchor-model must be a 556/882 match trace (got "
+                          << adim << ")\n";
+                return 1;
+            }
+            anchor = std::make_unique<MatchRawPolicy>(std::move(am), adim);
+        }
+        SearchPlayer::Config pcfg;
+        pcfg.determinizations = k;
+        pcfg.belief_weighted = !uniform;
+        pcfg.pass_search = true;
+        pcfg.pass_candidates = pass_candidates;
+        pcfg.pass_k = pass_k;
+        pcfg.device = device;
+        pcfg.bf16 = use_bf16;
+        auto backend = std::make_shared<DirectBackend>(search_model, device, use_bf16);
+        const std::array<double, 4> zero_totals{0.0, 0.0, 0.0, 0.0};
+
+        HeartsEnv env_a(seed, true), env_b(seed, true);
+        std::ofstream pcsv(out_path);
+        pcsv << "deal,seed,dir,seat,hands,raw_pass,search_pass,overlap,"
+                "sa0,sa1,sa2,sa3,sb0,sb1,sb2,sb3,moon_a,moon_b,search_seed\n";
+        auto play_arm = [&](HeartsEnv& env, int seat, SearchPlayer* sp,
+                            std::array<int, 3>& picks) {
+            int npick = 0;
+            bool done = false;
+            while (!done) {
+                int p = env.GetCurrentPlayer();
+                int action;
+                if (env.IsPassing() && p == seat && sp != nullptr) {
+                    action = sp->ChooseAction(env);
+                } else if (p != seat && anchor) {
+                    action = anchor->ChooseAction(env, zero_totals, 0);
+                } else {
+                    action = raw_opp.ChooseAction(env, zero_totals, 0);
+                }
+                if (env.IsPassing() && p == seat && npick < 3) picks[npick++] = action;
+                done = env.Step(action).done;
+            }
+        };
+        auto moon_of = [](const std::array<int, 4>& s) {
+            for (int i = 0; i < 4; ++i) {
+                if (s[i] == 0) {
+                    bool all26 = true;
+                    for (int j = 0; j < 4; ++j) if (j != i && s[j] != 26) all26 = false;
+                    if (all26) return i;
+                }
+            }
+            return -1;
+        };
+        auto t0 = std::chrono::steady_clock::now();
+        double sum_diff = 0.0;
+        int n_pass = 0, n_dis = 0;
+        for (int d = 0; d < deals; ++d) {
+            int seat = d % 4;
+            env_a.Reset();
+            env_b.Reset();
+            int dir = env_a.GetPassDirection();
+            // all four dealt hands (52 ids, seat-major) for the Python
+            // raw-pass identity check (null contract 3)
+            std::string hands;
+            for (int s = 0; s < 4; ++s) {
+                for (const auto& c : env_a.GetState().hands[s]) {
+                    if (!hands.empty()) hands += ' ';
+                    hands += std::to_string(static_cast<int>(c.suit) * 13 + (c.rank - 2));  // == HeartsEnv::CardToActionId (private)
+                }
+            }
+            std::array<int, 3> pa{-1, -1, -1}, pb{-1, -1, -1};
+            play_arm(env_a, seat, nullptr, pa);
+            unsigned int sseed = seed + (unsigned int)pass_seed_off + (unsigned int)d;
+            std::unique_ptr<SearchPlayer> sp;
+            if (!force_raw) {
+                pcfg.seed = sseed;
+                sp = std::make_unique<SearchPlayer>(backend, sdim, pcfg);
+            }
+            play_arm(env_b, seat, sp.get(), pb);
+            auto sa = env_a.GetRoundScores();
+            auto sb = env_b.GetRoundScores();
+            int overlap = 0;
+            if (dir != 3) {
+                for (int x : pa) for (int y : pb) if (x == y && x >= 0) ++overlap;
+                ++n_pass;
+                if (overlap != 3) ++n_dis;
+                sum_diff += (sb[seat] - sa[seat]);
+            }
+            auto fmt = [](const std::array<int, 3>& p) {
+                return std::to_string(p[0]) + ' ' + std::to_string(p[1]) + ' ' +
+                       std::to_string(p[2]);
+            };
+            pcsv << d << ',' << seed << ',' << dir << ',' << seat << ',' << hands << ','
+                 << fmt(pa) << ',' << fmt(pb) << ',' << (dir == 3 ? -1 : overlap) << ','
+                 << sa[0] << ',' << sa[1] << ',' << sa[2] << ',' << sa[3] << ','
+                 << sb[0] << ',' << sb[1] << ',' << sb[2] << ',' << sb[3] << ','
+                 << moon_of(sa) << ',' << moon_of(sb) << ',' << sseed << '\n';
+            if ((d + 1) % 10 == 0) {
+                auto el = std::chrono::duration_cast<std::chrono::seconds>(
+                              std::chrono::steady_clock::now() - t0).count();
+                std::cerr << "deal " << (d + 1) << "/" << deals << "  passing " << n_pass
+                          << "  disagree " << n_dis << "  mean diff (S-R) "
+                          << (n_pass ? sum_diff / n_pass : 0.0) << "  elapsed " << el
+                          << "s\n";
+            }
+        }
+        pcsv.close();
+        std::cout << "pass_audit deals " << deals << " passing " << n_pass << " disagree "
+                  << n_dis << " mean_diff_S_minus_R "
+                  << (n_pass ? sum_diff / n_pass : 0.0) << "\n";
+        std::cout << "results " << out_path << "\n";
+        return 0;
+    }
+
     std::unique_ptr<IPlayer> sp;
     if (use_tree) {
         TreeSearchPlayer::Config tcfg;
