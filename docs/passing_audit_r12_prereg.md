@@ -1,4 +1,4 @@
-# Round 12 — passing-domain audit: pre-registration (DRAFT, UNSIGNED)
+# Round 12 — passing-domain audit: pre-registration (SIGNED)
 # How much is the champion leaving on the table in the pass, and is it learnable?
 
 Drafted 2026-09-21. Nothing runs before signature. House rules bind
@@ -197,4 +197,4 @@ preflight + mode before each block.
 2. BUILD → round-13 prereg (passing specialist: corpus, recipe, battery
    vs v6.1). CLOSE → round-12′ prereg (threat-state search bank).
 
-Signature: ______________________  date: __________
+Signature: user, "I sign, build it" — 2026-09-21.
