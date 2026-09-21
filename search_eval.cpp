@@ -851,8 +851,11 @@ int main(int argc, char** argv) {
         // on a shared backend; cheap).
         // ------------------------------------------------------------------
         MatchRawPolicy raw_opp(opp_model, odim);
-        std::unique_ptr<MatchRawPolicy> anchor;
-        int adim = 0;
+        // block D anchor: a match trace (556/882) plays with zero match
+        // context; a legacy trace (v3-m7 = 238 dims) goes through RawPolicy,
+        // exactly as SearchEval's own paired-deal mode plays such opponents.
+        std::unique_ptr<MatchRawPolicy> anchor_m;
+        std::unique_ptr<RawPolicy> anchor_r;
         if (!anchor_path.empty()) {
             torch::jit::script::Module am;
             try {
@@ -862,13 +865,14 @@ int main(int argc, char** argv) {
                 std::cerr << "Failed to load anchor model: " << e.what() << "\n";
                 return 1;
             }
-            adim = ProbeObsDim(am);
-            if (adim != 556 && adim != 882) {
-                std::cerr << "--anchor-model must be a 556/882 match trace (got "
-                          << adim << ")\n";
+            int adim = ProbeObsDim(am);
+            if (adim == 0) {
+                std::cerr << "anchor model rejected all known observation widths\n";
                 return 1;
             }
-            anchor = std::make_unique<MatchRawPolicy>(std::move(am), adim);
+            if (adim == 556 || adim == 882) anchor_m = std::make_unique<MatchRawPolicy>(std::move(am), adim);
+            else anchor_r = std::make_unique<RawPolicy>(std::move(am), adim);
+            std::cerr << "anchor model width " << adim << "\n";
         }
         SearchPlayer::Config pcfg;
         pcfg.determinizations = k;
@@ -885,23 +889,32 @@ int main(int argc, char** argv) {
         std::ofstream pcsv(out_path);
         pcsv << "deal,seed,dir,seat,hands,raw_pass,search_pass,overlap,"
                 "sa0,sa1,sa2,sa3,sb0,sb1,sb2,sb3,moon_a,moon_b,search_seed\n";
+        // Arm S shortcut (identical by construction, so no measurement
+        // changes): play is deterministic argmax and no seat's pass depends on
+        // another seat's picks, so once the audited seat's three search picks
+        // equal its raw picks the rest of the deal is arm R's. Disabled under
+        // --pass-audit-force-raw so null contract 2 exercises the full path.
         auto play_arm = [&](HeartsEnv& env, int seat, SearchPlayer* sp,
-                            std::array<int, 3>& picks) {
+                            std::array<int, 3>& picks, const std::array<int, 3>* stop_if) {
             int npick = 0;
             bool done = false;
             while (!done) {
+                if (stop_if && npick == 3 && picks == *stop_if) return false;
                 int p = env.GetCurrentPlayer();
                 int action;
                 if (env.IsPassing() && p == seat && sp != nullptr) {
                     action = sp->ChooseAction(env);
-                } else if (p != seat && anchor) {
-                    action = anchor->ChooseAction(env, zero_totals, 0);
+                } else if (p != seat && anchor_m) {
+                    action = anchor_m->ChooseAction(env, zero_totals, 0);
+                } else if (p != seat && anchor_r) {
+                    action = anchor_r->ChooseAction(env);
                 } else {
                     action = raw_opp.ChooseAction(env, zero_totals, 0);
                 }
                 if (env.IsPassing() && p == seat && npick < 3) picks[npick++] = action;
                 done = env.Step(action).done;
             }
+            return true;
         };
         auto moon_of = [](const std::array<int, 4>& s) {
             for (int i = 0; i < 4; ++i) {
@@ -931,16 +944,16 @@ int main(int argc, char** argv) {
                 }
             }
             std::array<int, 3> pa{-1, -1, -1}, pb{-1, -1, -1};
-            play_arm(env_a, seat, nullptr, pa);
+            play_arm(env_a, seat, nullptr, pa, nullptr);
             unsigned int sseed = seed + (unsigned int)pass_seed_off + (unsigned int)d;
             std::unique_ptr<SearchPlayer> sp;
             if (!force_raw) {
                 pcfg.seed = sseed;
                 sp = std::make_unique<SearchPlayer>(backend, sdim, pcfg);
             }
-            play_arm(env_b, seat, sp.get(), pb);
+            bool played_b = play_arm(env_b, seat, sp.get(), pb, force_raw ? nullptr : &pa);
             auto sa = env_a.GetRoundScores();
-            auto sb = env_b.GetRoundScores();
+            auto sb = played_b ? env_b.GetRoundScores() : sa;
             int overlap = 0;
             if (dir != 3) {
                 for (int x : pa) for (int y : pb) if (x == y && x >= 0) ++overlap;
