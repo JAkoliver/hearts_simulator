@@ -1,0 +1,85 @@
+{
+ "prereg": "docs/passing_audit_r12_prereg.md",
+ "primary_block_B": {
+  "n_deals": 10000,
+  "n_passing": 7520,
+  "delta": 0.36422872340425533,
+  "se": 0.0765404823636623,
+  "ub95": 0.4901378168924798,
+  "lb95": 0.23831962991603084,
+  "t": 4.758641599274443,
+  "p_two_sided": 1.9853826071470515e-06,
+  "disagree_rate": 0.7025265957446809,
+  "delta_given_disagree": 0.5184554230550823,
+  "se_given_disagree": 0.10888387357713787,
+  "overlap_hist": {
+   "0": 21,
+   "1": 685,
+   "2": 4577,
+   "3": 2237
+  },
+  "delta_by_dir": {
+   "0": 0.32301587301587303,
+   "1": 0.36547619047619045,
+   "2": 0.40483870967741936
+  },
+  "table_effect_others": -0.2881648936170213,
+  "moons_armR": 204,
+  "moons_armS": 215,
+  "audited_moons_armR": 62,
+  "audited_moons_armS": 61,
+  "top_decile_share": -3.3687477181453085,
+  "sd_per_deal": 6.637432463857919
+ },
+ "verdict": "CLOSE",
+ "bars": {
+  "build": "delta<=-0.05 and ub95<=-0.03",
+  "close": "lb95>-0.05"
+ },
+ "block_C_oracle": {
+  "n_passing": 752,
+  "oracle_agreement_rate": 0.25132978723404253,
+  "oracle_overlap_hist": {
+   "0": 3,
+   "1": 109,
+   "2": 451,
+   "3": 189
+  },
+  "delta_S1_minus_S2": 0.3882978723404255,
+  "se": 0.26326004127253205,
+  "t": 1.4749593993205061,
+  "raw_vs_S2_overlap3_rate": 0.3191489361702128,
+  "null5_pass": true
+ },
+ "block_D_anchor_field": {
+  "n_deals": 10000,
+  "n_passing": 7520,
+  "delta": 0.18470744680851064,
+  "se": 0.07020439193574901,
+  "ub95": 0.3001936715428178,
+  "lb95": 0.06922122207420352,
+  "t": 2.6309956074764482,
+  "p_two_sided": 0.008530881570928378,
+  "disagree_rate": 0.7025265957446809,
+  "delta_given_disagree": 0.2629187961385576,
+  "se_given_disagree": 0.09991462804141625,
+  "overlap_hist": {
+   "0": 21,
+   "1": 685,
+   "2": 4577,
+   "3": 2237
+  },
+  "delta_by_dir": {
+   "0": 0.3051587301587302,
+   "1": 0.1384920634920635,
+   "2": 0.10927419354838709
+  },
+  "table_effect_others": -0.2261968085106383,
+  "moons_armR": 173,
+  "moons_armS": 167,
+  "audited_moons_armR": 37,
+  "audited_moons_armS": 51,
+  "top_decile_share": -6.253419726421886,
+  "sd_per_deal": 6.087979795133466
+ }
+}

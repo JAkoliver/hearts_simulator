@@ -1748,3 +1748,15 @@ the promoted ensemble's r7 rows: 1.816 -> 1.500 moons/match; pooled
 n=320 -0.325 (SE 0.080); vs champion -1.022 (SE 0.069). Gate-fires PASS
 (promoted one-match run == r7 rows bitwise). Verdict:
 equity_data/verdicts/r11_E25_defense_gate.json; docs/exploiter_league_r11_results.md.
+
+## 2026-09-26: r12 passing audit — CLOSE (search pass WORSE than the raw pass: +0.364/passing deal, SE 0.077, t=4.8)
+
+SearchEval --pass-audit (binary 018d897b; v6.1 trace 85ee0851 all seats;
+flat pass search 24 cand x 24 dets on 3a2abd36), full speed. Pace probe
+solo: 100 deals 868 s = **8.7 s/deal** (two raw play-outs of the 46M
+three-net module on CPU dominate; the search pass adds ~0.5 s). Block B
+10,000 deals in 250-deal chunks **8-wide: 3 h 40 m** (first wave of 8
+chunks 55 min; ~13 s/deal per process under contention, 1.3 s/deal
+effective). Block C 1,000 deals 4-wide 34 min. Block D (v3-m7 anchor,
+238-dim, far cheaper): 10,000 deals 8-wide **1 h 45 m**. Results:
+docs/passing_audit_r12_results.md; verdict equity_data/verdicts/r12_passing_audit.json.
