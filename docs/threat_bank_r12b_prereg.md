@@ -1,4 +1,4 @@
-# Round 12′ — threat-state search bank: pre-registration (DRAFT, UNSIGNED)
+# Round 12′ — threat-state search bank: pre-registration (SIGNED)
 # Search-judged routing and search-distilled defense for the v6.1 ensemble
 
 Drafted 2026-09-26. Nothing runs before signature. House rules bind
@@ -208,4 +208,36 @@ is scaled down and recorded). Stage 2: P1 minutes; P2 hours per seed
 - Three cells (A/B/C) vs two (A/B only).
 - Screen bars D ≤ −0.15 / C ≤ +0.030; NI n=6,400; gate 2-wide.
 
-Signature: ______________________  date: __________
+Signature: user, "I sign, build the instruments" — 2026-09-26.
+
+## 12. Freeze record — stage-0/1 instruments (2026-09-26 14:45, before any registered row)
+- Diagnostic trace equity_data/threat_bank/v61_diag_882.pt md5 **6971d311**
+  (make_r12b_diag_trace.py): served (logits, value) BITWISE equal to the
+  champion-of-record trace 85ee0851 on 4,096 real obs-v2 rows; gate_lo ==
+  HeartsHybrid.gate_mask; tier 2 ⊂ tier 1; trace == eager; rejects 556.
+- SearchEval `--threat-bank` (+ `--bank-out/-k/-seeds/-max-states/-sample`),
+  binary md5 **9039ee9c**; judge = the served match-aware flat searcher
+  (556 trace 3a2abd36 + equity efdfee07, full rollouts, belief-weighted),
+  one fresh SearchPlayer per (state, K, seed) with seed = unit seed +
+  state·64 + k_index·8 + s. Clone shooter trace shooter_sel_v2.pt md5
+  b8546453 (traced from 0c0a26b1, trace == eager). Record layout in
+  search_eval.cpp / threat_bank.py (4048 B).
+- Null contracts (all PASS): (i) 9039ee9c reproduces the r11 gate unit
+  s0m00 bitwise; (ii) on the 120 probe records the gate bits and the
+  champion / arm-a / B1 / ensemble argmax equal the Python eager
+  checkpoint's on every record; (iii) the probe unit re-run is bitwise
+  identical (485,792 B).
+- Pace probe (throwaway seed 798,000,000, 8 matches, sample 1-in-8, 20
+  states, solo, full speed): **413 s = 20.7 s per state for all six
+  evaluations** (64+256+1024 dets × 2 seeds); gated states seen 176 in
+  ~3.5 matches (≈ 50 per match with the clone present). Stage-0 quote:
+  500 states ≈ 2.9 h solo, ≈ 1.5 h at 2-wide. The probe's 20 states
+  were looked at only to confirm the analyzer runs; they are not used.
+- Stage-0 layout (scripts/run_r12b_bank.sh stage0): 15 units × 8
+  matches, seeds 799,000,000 + u·8,000, sample 1-in-8, ≤ 34 states per
+  unit (≤ 510 total), both sources (odd matches carry the clone in seat
+  mi % 4). Stage-1 layout: units of 8 matches at 800,000,000 + u·8,000,
+  every gated state, K*, one seed. Seed audit: 798M/799M/800M unused
+  before this round.
+- Go/no-go implementation: threat_bank.py stage0 — K* = smallest K with
+  preference self-agreement ≥ 0.85 on ≥ 30 preference pairs.

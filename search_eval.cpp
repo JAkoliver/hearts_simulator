@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -440,6 +442,10 @@ int main(int argc, char** argv) {
     bool pass_audit = false, force_raw = false;
     int pass_candidates = 24, pass_k = 24, pass_seed_off = 7;
     std::string anchor_path;
+    // round-12' threat-state bank (docs/threat_bank_r12b_prereg.md)
+    bool threat_bank = false;
+    std::string bank_out = "threat_bank.tbk", bank_k = "64";
+    int bank_seeds = 1, bank_max_states = 0, bank_sample = 1;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -483,6 +489,12 @@ int main(int argc, char** argv) {
         else if (a == "--pass-k") pass_k = std::stoi(next());
         else if (a == "--pass-seed-offset") pass_seed_off = std::stoi(next());
         else if (a == "--anchor-model") anchor_path = next();
+        else if (a == "--threat-bank") threat_bank = true;
+        else if (a == "--bank-out") bank_out = next();
+        else if (a == "--bank-k") bank_k = next();
+        else if (a == "--bank-seeds") bank_seeds = std::stoi(next());
+        else if (a == "--bank-max-states") bank_max_states = std::stoi(next());
+        else if (a == "--bank-sample") bank_sample = std::stoi(next());
         else if (a == "--selftest") selftest = true;
         else if (a == "--cuda") use_cuda = true;
         else if (a == "--bf16") use_bf16 = true;
@@ -984,6 +996,208 @@ int main(int argc, char** argv) {
                   << n_dis << " mean_diff_S_minus_R "
                   << (n_pass ? sum_diff / n_pass : 0.0) << "\n";
         std::cout << "results " << out_path << "\n";
+        return 0;
+    }
+
+    if (threat_bank) {
+        // ------------------------------------------------------------------
+        // Round-12' threat-state bank (docs/threat_bank_r12b_prereg.md §3-4).
+        // Natural matches (to 100, 60-deal cap) played RAW by the v6.1
+        // DIAGNOSTIC trace (--opponent-model; forward returns logits, value
+        // and an aux row: gate_lo, gate_hi, champion/arm-a/B1 argmax, p_max).
+        // In every odd match (when --attacker-model is given) seat mi%4 is a
+        // clone shooter (556 match trace). On every non-attacker PLAY
+        // decision where tier 1 fires (sampled 1-in-bank_sample, up to
+        // bank_max_states per process), the match-aware flat SEARCHER judges
+        // the state: for each K in --bank-k and each of --bank-seeds seeds a
+        // fresh SearchPlayer (seed = base + state*64 + kidx*8 + s) rates
+        // every legal action; one record per (state, K, seed). The DIAG
+        // action is what gets played - judging never changes play.
+        // Record (little-endian, 4048 bytes; header "TBK1" u16 ver u16 size
+        // u32 base_seed, zero-fill to 32 B):
+        //   u32 state_id | u32 search_seed | u16 K | u16 n_legal | u16 match
+        //   u8 deal | u8 seat | u8 src(0 self,1 clone-match) | u8 attacker
+        //   u8 gate_lo | u8 gate_hi | i16 act_champ | i16 act_arma
+        //   i16 act_b1 | i16 act_ens | i16 act_search | u16 pad | f32 pmax
+        //   f32 totals[4] | f32 obs[882] | u8 mask[52] | f32 mean[52]
+        //   f32 se[52]   (mean/se NaN for illegal actions)
+        // ------------------------------------------------------------------
+        if (odim != 882) {
+            std::cerr << "--threat-bank needs the 882 diagnostic trace as --opponent-model\n";
+            return 2;
+        }
+        if (!cfg.match_aware) {
+            std::cerr << "--threat-bank requires --equity-model (match-aware judge)\n";
+            return 2;
+        }
+        struct DiagPolicy {
+            torch::jit::script::Module model;
+            int ChooseAction(const HeartsEnv& env, const std::array<double, 4>& totals,
+                             int deals_played, float* aux_out, float* obs_out, bool* mask_out) {
+                auto obs = env.Observe();
+                int me = env.GetCurrentPlayer();
+                torch::Tensor o = torch::zeros({1, 882}, torch::kFloat32);
+                float* op = o.data_ptr<float>();
+                std::copy(obs.begin(), obs.end(), op);
+                auto ext = env.ObserveExtFor(me);
+                std::copy(ext.begin(), ext.end(), op + 556);
+                double mx = *std::max_element(totals.begin(), totals.end());
+                for (int i = 0; i < 4; ++i) op[550 + i] = (float)(totals[(me + i) % 4] / 100.0);
+                op[554] = (float)(deals_played / 20.0);
+                op[555] = (float)((100.0 - mx) / 100.0);
+                auto legal_raw = env.GetLegalActions();
+                torch::Tensor m = torch::zeros({1, 52}, torch::kBool);
+                bool* mp = m.data_ptr<bool>();
+                for (int i = 0; i < 13; ++i) {
+                    if (legal_raw[i] != -1) mp[legal_raw[i]] = true;
+                }
+                torch::NoGradGuard g;
+                auto out = model.forward({o, m}).toTuple();
+                auto aux = out->elements()[2].toTensor().contiguous();
+                std::copy(aux.data_ptr<float>(), aux.data_ptr<float>() + 6, aux_out);
+                if (obs_out) std::copy(op, op + 882, obs_out);
+                if (mask_out) std::copy(mp, mp + 52, mask_out);
+                return out->elements()[0].toTensor().argmax(1).item<int>();
+            }
+        };
+        DiagPolicy diag{opp_model};
+        std::unique_ptr<MatchRawPolicy> clone;
+        if (!attacker_path.empty()) {
+            try {
+                auto am = torch::jit::load(attacker_path);
+                am.eval();
+                clone = std::make_unique<MatchRawPolicy>(std::move(am));
+            } catch (const c10::Error& e) {
+                std::cerr << "Failed to load attacker model: " << e.what() << "\n";
+                return 1;
+            }
+        }
+        std::vector<int> klist;
+        {
+            std::stringstream ss(bank_k);
+            std::string tok;
+            while (std::getline(ss, tok, ',')) if (!tok.empty()) klist.push_back(std::stoi(tok));
+        }
+        if (klist.empty()) { std::cerr << "--bank-k is empty\n"; return 2; }
+        auto backend = std::make_shared<DirectBackend>(search_model, device, use_bf16);
+        SearchPlayer::Config jcfg = cfg;
+        jcfg.pass_search = false;
+        jcfg.shooter_mode.clear();
+        jcfg.probe_log.clear();
+
+        std::ofstream rec(bank_out, std::ios::binary);
+        if (!rec) { std::cerr << "cannot open " << bank_out << "\n"; return 1; }
+        {
+            char hdr[32] = {};
+            std::memcpy(hdr, "TBK1", 4);
+            uint16_t ver = 1, rsz = 4048;
+            std::memcpy(hdr + 4, &ver, 2);
+            std::memcpy(hdr + 6, &rsz, 2);
+            uint32_t bs = seed;
+            std::memcpy(hdr + 8, &bs, 4);
+            rec.write(hdr, 32);
+        }
+        auto put = [&](const void* p, size_t n) { rec.write((const char*)p, n); };
+
+        uint32_t state_id = 0, gated_seen = 0;
+        int judged_states = 0;
+        auto bt0 = std::chrono::steady_clock::now();
+        bool stop = false;
+        for (int mi = 0; mi < matches && !stop; ++mi) {
+            const bool clone_match = clone && (mi % 2 == 1);
+            const int att_seat = clone_match ? (mi % 4) : -1;
+            unsigned mseed = seed + (unsigned)mi * 1000u;
+            HeartsEnv env(mseed, true);
+            std::array<double, 4> totals{};
+            int deals = 0;
+            while (!stop) {
+                env.Reset();
+                bool done = false;
+                while (!done) {
+                    int p = env.GetCurrentPlayer();
+                    int action;
+                    if (p == att_seat) {
+                        action = clone->ChooseAction(env, totals, deals);
+                    } else {
+                        float aux[6];
+                        float obs_row[882];
+                        bool mask_row[52];
+                        action = diag.ChooseAction(env, totals, deals, aux, obs_row, mask_row);
+                        int n_legal = 0;
+                        for (int i = 0; i < 52; ++i) n_legal += mask_row[i] ? 1 : 0;
+                        const bool fires = aux[0] > 0.5f && !env.IsPassing() && n_legal > 1;
+                        if (fires) {
+                            ++gated_seen;
+                            if (gated_seen % (unsigned)std::max(1, bank_sample) == 0 &&
+                                (bank_max_states <= 0 || judged_states < bank_max_states)) {
+                                for (size_t ki = 0; ki < klist.size(); ++ki) {
+                                    for (int s = 0; s < bank_seeds; ++s) {
+                                        jcfg.determinizations = klist[ki];
+                                        jcfg.seed = seed + state_id * 64u + (unsigned)ki * 8u + (unsigned)s;
+                                        SearchPlayer judge(backend, sdim, jcfg);
+                                        judge.SetMatchContext(totals, deals);
+                                        int a_s = judge.ChooseAction(env);
+                                        const auto& st = judge.LastStats();
+                                        float mean[52], se[52];
+                                        for (int i = 0; i < 52; ++i) mean[i] = se[i] = std::nanf("");
+                                        if (st.valid) {
+                                            for (size_t ai = 0; ai < st.actions.size(); ++ai) {
+                                                mean[st.actions[ai]] = st.mean[ai];
+                                                se[st.actions[ai]] = st.se[ai];
+                                            }
+                                        }
+                                        uint32_t sid = state_id, sseed = jcfg.seed;
+                                        uint16_t K = (uint16_t)klist[ki], nl = (uint16_t)n_legal,
+                                                 m16 = (uint16_t)mi, pad = 0;
+                                        uint8_t d8 = (uint8_t)deals, s8 = (uint8_t)p,
+                                                src = clone_match ? 1 : 0,
+                                                a8 = (uint8_t)(att_seat < 0 ? 255 : att_seat),
+                                                glo = aux[0] > 0.5f, ghi = aux[1] > 0.5f;
+                                        int16_t ac = (int16_t)aux[2], aa = (int16_t)aux[3],
+                                                ab = (int16_t)aux[4], ae = (int16_t)action,
+                                                as = (int16_t)a_s;
+                                        float pm = aux[5];
+                                        float tt[4] = {(float)totals[0], (float)totals[1],
+                                                       (float)totals[2], (float)totals[3]};
+                                        put(&sid, 4); put(&sseed, 4); put(&K, 2); put(&nl, 2); put(&m16, 2);
+                                        put(&d8, 1); put(&s8, 1); put(&src, 1); put(&a8, 1);
+                                        put(&glo, 1); put(&ghi, 1);
+                                        put(&ac, 2); put(&aa, 2); put(&ab, 2); put(&ae, 2); put(&as, 2);
+                                        put(&pad, 2); put(&pm, 4); put(tt, 16);
+                                        put(obs_row, 882 * 4);
+                                        uint8_t mk[52];
+                                        for (int i = 0; i < 52; ++i) mk[i] = mask_row[i] ? 1 : 0;
+                                        put(mk, 52); put(mean, 52 * 4); put(se, 52 * 4);
+                                    }
+                                }
+                                rec.flush();
+                                ++judged_states;
+                                ++state_id;
+                                if (judged_states % 10 == 0) {
+                                    auto el = std::chrono::duration_cast<std::chrono::seconds>(
+                                                  std::chrono::steady_clock::now() - bt0).count();
+                                    std::cerr << "judged " << judged_states << " states (match "
+                                              << mi << ", gated seen " << gated_seen << ") elapsed "
+                                              << el << "s\n";
+                                }
+                                if (bank_max_states > 0 && judged_states >= bank_max_states) stop = true;
+                            }
+                        }
+                    }
+                    done = env.Step(action).done;
+                }
+                auto rs = env.GetRoundScores();
+                for (int i = 0; i < 4; ++i) totals[i] += rs[i];
+                ++deals;
+                if (deals >= 60 || *std::max_element(totals.begin(), totals.end()) >= 100.0) break;
+            }
+            std::cerr << "match " << (mi + 1) << "/" << matches << " done; judged "
+                      << judged_states << " states\n";
+        }
+        rec.close();
+        std::cout << "threat_bank judged_states " << judged_states << " gated_seen " << gated_seen
+                  << " records " << (judged_states * (int)klist.size() * bank_seeds) << "\n";
+        std::cout << "results " << bank_out << "\n";
         return 0;
     }
 
