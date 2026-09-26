@@ -259,11 +259,19 @@ the site can serve 882.
    mechanically and passed the full battery (STATE above). Runner-up
    E50 (T_hi 0.17: ~85% of B1's clone defense at zero screen cost) is
    recorded, unmeasured.
-8. ROUND 12+ candidates (audit first, program §4.3): one threat-state
-   search bank feeding BOTH a search-judged router and a search-
-   distilled specialist; τ/near-100 refinements on the new champion;
-   passing-domain audit (free routing, one decision per deal); belief-
-   head quality audit; cross-deal opponent memory (post-mortem §7.2).
+8. ROUND 12 — **PASSING AUDIT, RUN AND CLOSED 2026-09-26** (docs/
+   passing_audit_r12_prereg.md + _results.md): the flat pass search
+   (24 candidates × 24 determinizations re-ranking the champion's own
+   proposals) is WORSE than the champion's raw pass by +0.364 points
+   per passing deal (SE 0.077, n=7,520; +0.185 vs the anchor field);
+   two seeds of the oracle agree only 25% of the time. Passing is
+   closed as an imitation target of THIS oracle; a much stronger pass
+   search or a learned pass value is a different, unaudited oracle
+   (open, not pursued).
+9. ROUND 12′ (next, own prereg): one threat-state search bank feeding
+   BOTH a search-judged router and a search-distilled specialist on the
+   v6.1 champion; τ/near-100 refinements ride along. Then: belief-head
+   quality audit; cross-deal opponent memory (post-mortem §7.2).
 Ops standing rules: ≤2 concurrent SearchEval for big traces; chunked
 resumable drivers for guard-class runs (scripts/run_r7_guard_telemetry.py
 is the template); judge runs by their own progress log; gate-fires check

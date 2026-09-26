@@ -36,8 +36,8 @@ vs 215; per-deal paired SD 6.64.
 Two seeds of the same oracle choose the same 3-card pass on **25.1%** of
 passing deals (overlap 0: 3, 1: 109, 2: 451, 3: 189); their paired value
 Δ(S₁ − S₂) = +0.39 (SE 0.26, t = 1.47) — **null contract 5 PASS**
-(|t| < 2.6). The second oracle seed agrees with the raw pass on 29.5% of
-deals, the same rate as the first (29.7%) — the oracle is not biased
+(|t| < 2.6). The second oracle seed agrees with the raw pass on 31.9% of
+deals, about the same rate as the first (29.7%) — the oracle is not biased
 toward or away from the raw pass; it is noisy around it.
 
 ## Block D — anchor field (v3-m7 in the three other seats; secondary)
