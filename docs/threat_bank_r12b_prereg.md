@@ -1,0 +1,211 @@
+# Round 12′ — threat-state search bank: pre-registration (DRAFT, UNSIGNED)
+# Search-judged routing and search-distilled defense for the v6.1 ensemble
+
+Drafted 2026-09-26. Nothing runs before signature. House rules bind
+(docs/experiment_rules.md): halt-default at every stage, one
+pre-unblinding amendment per stage, seeds/bars fixed here, durations
+from registered pace probes, gate-fires check before any C++ ensemble
+measurement, preflight + the user's mode before every launch (r9 §9 ops
+contract). Champion of record: v6.1 = 710c2102 (trace 85ee0851;
+default 8a89da90, tier-1 = router = arm a a9653255 at p > 0.10, tier-2 =
+B1 50492c6d at p > 0.26). Provenance: docs/gated_ensemble_program.md
+§4.1.4/§4.2.3/§7.9; docs/exploiter_league_r11_results.md;
+docs/passing_audit_r12_results.md.
+
+## 1. Why this round, and the two lessons it is built on
+
+The ensemble's defense has been improved twice (r7: a stronger net in
+threat states; r11: confining a trained specialist to the states where
+its cost is low). Both levers are now near their limit: the router is a
+confidence threshold on a moon head, not a judgment of whether handing
+off pays HERE, and the specialist's only trained signal (the r9 deal-
+level moon penalty) buys defense with ordinary-play cost. The program
+doc's next mechanism (§4.1.4) is different in kind: use SEARCH AS A
+JUDGE of fixed policies on threat states — for each gated state, the
+searcher rates every legal action, so we learn (a) whether the
+specialist's action is actually better than the champion's there (a
+router label) and (b) what the best action is (a distillation target).
+
+Two lessons are registered into the design:
+- **Measure the oracle before using it (round 12).** Flat search at 24
+  determinizations was a noisier passer than the net it was meant to
+  teach. This round's stage 0 measures the searcher's self-agreement on
+  threat states at several K and REFUSES to build a bank from an oracle
+  that does not agree with itself.
+- **Do not train the specialist by PPO against an outcome signal
+  (rounds 8–9).** The specialist product here is imitation of search
+  action values on gated states only — the r2 recipe that failed as a
+  WHOLE-net candidate under drift constraints, now confined by the
+  router to ~5% of decisions, which was the program's stated reason to
+  revisit it (§4.2.3).
+
+## 2. Products (built from ONE bank), candidates and the comparator
+
+Bank record (per gated decision, §3.2): obs v2 (882), legal mask, the
+tiers that fired (p > 0.10 / p > 0.26), the actions of the champion,
+arm a and B1 on that state, the searcher's per-action mean value and SE
+(match equity, the served objective), the searcher's argmax, seat,
+match/deal context, source (self-play / clone-shooter match), seed.
+
+- **P1 — search-judged router**: a small classifier (input: the 882
+  obs; architecture: the equity model's MLP shape, or the champion's
+  global token + arm a's aux outputs — fixed at freeze) predicting
+  "the searcher rates the SPECIALIST's action above the champion's by
+  more than 1 SE" on gated states. Deployed as the gate of the
+  ensemble in place of the confidence threshold: fires when the
+  classifier's probability > θ (θ fixed by the exposure census exactly
+  as in r11: three arms at 75/50/25% of the current gated volume).
+- **P2 — search-distilled specialist**: a 19.37M obs-v2 net initialised
+  from B1 (50492c6d), trained by imitation on the bank's gated states
+  only, soft targets = softmax(values / τ_t) with τ_t = 1 point of
+  equity (v6_distill.py recipe; value/belief heads frozen), holdout by
+  seed block. Selection of the epoch on the cheap loop (§4).
+- **Candidate cells** (each an 882 module; three frozen or distilled
+  nets; served cost as v6.1):
+  - A: learned router (P1) + B1 specialist;
+  - B: v6.1's two-tier router + P2 specialist;
+  - C: learned router (P1) + P2 specialist.
+- **Comparator everywhere = v6.1** (710c2102 / 85ee0851). No training
+  of the default net; the search substrate is untouched.
+
+## 3. Stage 0 — oracle calibration (go/no-go; ~1 night)
+
+### 3.1 States
+500 gated states of v6.1 (tier-1 fires) drawn from 60 v6.1 self-play
+matches and 60 clone-shooter matches (sel v2 0c0a26b1 in one seat),
+seed block 799,000,000 + m·1,000 [audited at freeze], recorded WITH the
+engine state so the searcher can be run on them repeatedly.
+### 3.2 Oracle
+The served match-aware flat searcher (556 trace 3a2abd36 + equity
+efdfee07, full rollouts, belief-weighted determinizations), run on each
+state at **K ∈ {64, 256, 1024}** with two independent seeds each.
+### 3.3 Registered quantities (per K)
+- argmax self-agreement across seeds;
+- **preference self-agreement**: sign(v[spec] − v[champ]) equal across
+  seeds on states where both actions are legal and differ, restricted
+  to states where |v[spec] − v[champ]| > 1 SE in at least one seed;
+- the gap's noise: mean SE of (v[spec] − v[champ]) at that K;
+- the fraction of states where champion, arm a and B1 all agree (no
+  routing question exists there — they are dropped from P1's training).
+### 3.4 Go/no-go (mechanical)
+K* = the smallest K whose preference self-agreement is ≥ **0.85**. If no
+K ≤ 1024 reaches 0.85 the round HALTS at stage 0: the searcher is not a
+usable judge of specialist-vs-champion on threat states at affordable
+cost; results doc, no bank. Cost of stage 1 is quoted from stage 0's
+measured seconds per state at K*.
+
+## 4. Stage 1 — the bank (~2–3 nights at K*)
+
+Bank matches: v6.1 in all seats, with a clone shooter (sel v2) replacing
+one seat in **50%** of matches (the router's shooter-match distribution
+is where most tier-2 decisions occur; the search SEL attacker is too
+costly to include — recorded as a limitation, §8), seed block
+800,000,000 + m·1,000 [audited at freeze]; on every decision where
+tier-1 fires the searcher rates every legal action at K*. Target: **≥
+20,000 gated states with ≥ 6,000 from shooter matches**, split by seed
+block into train (chunks 0..N−4) / holdout (last 4 chunks). Driver:
+C++ `--threat-bank` mode (to be built): one process per 8-match chunk,
+.done markers, r9_STOP honoured, ≤ R_CONC concurrent GPU searchers (from
+the pace probe). Null contracts before any bank chunk: (i) the rebuilt
+binary reproduces the r11 gate unit s0m00 bitwise; (ii) the bank mode's
+gate bits equal the Python `gate_mask` of the v6.1 checkpoint on 2,000
+recorded states (the diagnostic trace exports the gate); (iii) a chunk
+re-run is bitwise identical.
+
+## 5. Stage 2 — products, cheap loop and selection
+
+- P1 trained on the bank's train split; reported on holdout: AUC,
+  calibration, and the equity captured — mean (v[chosen] − v[champ])
+  on holdout when routing by P1 at each θ vs by the confidence
+  threshold at the same volume (the direct test of "judgment beats
+  confidence").
+- P2 trained (v6_distill.py recipe, ≥ 2 seeds — the seed rule); holdout
+  agreement with the searcher's argmax and the equity captured by its
+  argmax; epochs 2/3/4 as in v6 stage 3.
+- Cells A/B/C assembled (assemble_r11_candidate.py extended; trace ==
+  eager; rejects 556; gate-fires check).
+- **Cheap loop (the r11 screens, same seeds → paired with E25's rows):**
+  vec defense probe vs sel v2 / sel v1, 1,000 CRN matches, seed 760M;
+  paired neutral-raw strength n=10,000 on unit seeds 1.1e9/1.2e9 (the
+  r11 deals — every arm is paired per deal with E25's stored diffs).
+- **Eligibility (per module):** D: Δ moons/match vs v6.1 ≤ −0.15 on
+  BOTH clones (v6.1 itself is −0.42/−0.44 below the r7 ensemble; a
+  further −0.15 is the least clone effect for which the n=256 search
+  gate, SE ≈ 0.09, is reasonably powered); C: paired Δ/deal vs v6.1 ≤
+  +0.030 (n=10,000, SE ≈ 0.02 paired — tighter than r11's 0.045
+  because the r11 calibration puts 0.03/deal ≈ +0.006 placement, well
+  inside the NI margin).
+- **Selection:** among eligible modules, the one with the largest
+  clone-defense gain; ties within 0.05 → lower cost. ONE module to the
+  battery. No eligible module → the round closes with the P1/P2 holdout
+  numbers and the frontier as its result.
+
+## 6. Stage 3 — battery on the selected module (conjunctive; halt-default)
+Comparator v6.1. (1) NI n=6,400 vs v6.1, fresh seed fixed in a file,
+128 chunks × 50 on 8 processes; co-primaries as r11: placement UB95 ≤
++0.030, win-rate LB95 ≥ −0.025. (2) SEL defense gate: shards 0,1,4..11,
+n=320, one match per process, 2-wide; PRIMARY paired vs **E25's r11
+rows** on shards 4..11 (n=256; E25 = 1.500 moons/match), one-sided
+α=0.05, fewer moons; gate-fires check (must differ from E25's rows and
+the champion's). (3) Substrate verification. ALL PASS → 8th match-era
+promotion on the user's word.
+
+## 7. What results are allowed to mean
+- Stage 0 halt → search is too noisy a judge at ≤ 1,024 dets; the
+  program's §4.1.4/§4.2.3 routes close for the flat searcher; a tree
+  or value-guided oracle would be a new proposal.
+- Stage 0 go, P1 captures more equity than the confidence gate at equal
+  volume on holdout, cell A or C promotes → routing by judgment beats
+  routing by confidence (program §4.1.4 confirmed).
+- P2's holdout argmax captures equity but cell B fails the screens →
+  the searcher's threat-state preferences do not transfer to the
+  played defense at the clone/strength instruments; recorded, as r2's
+  whole-net failure was.
+- Everything eligible fails NI → cost again; the router tier is not
+  the lever, the specialist's play in low-confidence states is.
+- No claim about human attackers; nothing served changes without the
+  battery.
+
+## 8. Threats to validity
+- The searcher's rollouts play every seat with the champion policy, so
+  a deliberate moon-shooter's intent is not modelled inside the
+  rollouts; the searcher was nevertheless the strongest defender the
+  league measured (r2 search defender; r7's search-vs-raw gaps), and
+  the bank's labels are judged on the served match-equity objective.
+- Bank matches use the clone shooter, not the search attacker (cost);
+  the battery's defense gate uses the search attacker, so
+  clone-specific labels would fail there, not promote.
+- P1 labels depend on the specialist installed (B1); cell C's router is
+  trained against B1's actions but deployed with P2's — a mismatch
+  recorded as cell C's known weakness; cell A has no such mismatch.
+- Two products, three cells, selection on noisy screens: the battery is
+  fresh and one module only; selection bias in the screen numbers is
+  disclosed as in r11.
+- Match-aware labels at deal-level? No: the bank plays natural matches,
+  so match context is real; the screens are deal-level as always.
+
+## 9. Cost and ops
+Stage 0: 500 states × (64+256+1024) dets × 2 seeds ≈ 1.3M rollout-
+states — hours, quoted from a 20-state probe first. Stage 1: quoted
+from stage 0's s/state at K*; target ≤ 3 nights (else the target count
+is scaled down and recorded). Stage 2: P1 minutes; P2 hours per seed
+(v6 stage-3 rows); screens ~6 h (as r11). Stage 3: NI ~6–12 h, gate
+~8 h. Every unit chunked/resumable; one GPU stage at a time; preflight
++ the user's mode before each launch.
+
+## 10. Execution
+0. USER SIGNS → build (diagnostic trace, `--threat-bank`, bank/router/
+   distill tooling) → null contracts → freeze record appended here.
+1. Preflight + mode → stage-0 probe → stage 0 → go/no-go recorded.
+2. Preflight + mode → stage 1 → bank checks → stage 2 → selection
+   recorded; HALT for the user's mode.
+3. Preflight + mode → stage 3 → results doc before narrative →
+   promotion only on the user's word.
+
+## 11. Decisions the user may strike at signature
+- K grid {64, 256, 1024} and the 0.85 self-agreement bar.
+- Clone-shooter share 50% of bank matches; ≥ 20,000 states.
+- Three cells (A/B/C) vs two (A/B only).
+- Screen bars D ≤ −0.15 / C ≤ +0.030; NI n=6,400; gate 2-wide.
+
+Signature: ______________________  date: __________
