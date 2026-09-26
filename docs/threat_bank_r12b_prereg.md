@@ -241,3 +241,12 @@ Signature: user, "I sign, build the instruments" — 2026-09-26.
   before this round.
 - Go/no-go implementation: threat_bank.py stage0 — K* = smallest K with
   preference self-agreement ≥ 0.85 on ≥ 30 preference pairs.
+- Concurrency measured (user's question, 2026-09-26; throwaway seeds
+  798M–798.024M, same 20-state unit config): solo 20.7 s/state; 2-wide
+  17.4 s/state effective (each process ~1.6x slower); 4-wide 16.8
+  s/state (each ~3x slower). The judge is GPU-serialised across
+  processes, so concurrency buys ~20% at most. Rows are bitwise
+  identical across concurrency levels. Stage-0 quote corrected: 500
+  states ≈ 2.4 h at 2-wide (2.9 h solo); stage 1 will be quoted per
+  state at K* from stage 0 with the same ~17 s/(6 evaluations) scaling
+  in mind. R12B_CONC stays 2.
