@@ -304,5 +304,8 @@ battery changes. Approved by the user: "Let's amend to k=256 full speed".
 - Smoke tests on the stage-0 records (mechanics only; those records are
   not stage-1 data and no product is trained on them): both trainers run
   end to end; numbers not read.
-- Stage-1 pace: 4.2 s/state at K=256 (first unit) → 20,000 states ≈ 19 h
-  at 2-wide (started 2026-09-26 18:20).
+- Stage-1 pace (first two units, 2-wide): 3.0–3.9 s/state per process,
+  ~1.7 s/state effective → 20,000 states ≈ 9.5–11 h. The bank processes
+  started 19:27 (the background launch was queued behind ~1 h of
+  foreground validation/smoke work — an ops note: launch first, build
+  after).
