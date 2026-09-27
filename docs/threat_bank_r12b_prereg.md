@@ -269,3 +269,40 @@ gap noise — round 12's lesson (imitating a noisy oracle) applies. K=256
 raises stage-1 cost ~4x in search time (≈ 11 h at 2-wide for 20,000
 states, inside the registered 3-night cap). No bar, seed, product or
 battery changes. Approved by the user: "Let's amend to k=256 full speed".
+
+## 14. Freeze record — stage-2 tooling (2026-09-26 21:30, before any bank record is used)
+- hearts_net.py: `RouterMLP` (882→256→256→1, ReLU) and hybrid gate kind
+  **`mlp2:T_lo:theta`** = fires iff (router p > T_lo AND an opponent
+  moon-alive) AND sigmoid(RouterMLP) > theta → the SPECIALIST plays, else
+  the champion (no arm-a tier: P1's label is specialist-vs-champion).
+  Checkpoints carry `router2_sd`. Validations (assemble_r12b_candidate.py
+  --validate, random RouterMLP, 4,096 real rows): theta=1.0 == the raw
+  champion's argmax on every row; theta=0.0 == the r10 B1 candidate
+  d5222b1d BITWISE; gate_mask == forward's routing (0 ungated rows differ
+  from the champion); v6.1 710c2102 and r7 8d7816d1 still load and match
+  their released traces bitwise; mlp2 trace == eager, rejects 556. PASS.
+- Cells: A = mlp2 + B1 (50492c6d) + P1; B = moonhead2:0.1:0.26 + P2;
+  C = mlp2 + P2 + P1. Assembler asserts trace == eager / rejects 556.
+- **P1 recipe (r12b_router.py):** label y = 1 iff v[B1 act] − v[champ act]
+  > hypot(se) on records where the two actions differ and are legal;
+  balanced BCE, Adam 3e-4, wd 1e-4, batch 256, 30 epochs, best holdout
+  AUC epoch kept; holdout = last 4 bank units by file order. Reported:
+  AUC, 10-bin calibration, equity captured at matched volumes (v6.1's
+  tier-2 volume and 75/50/25% of tier-1) vs routing by p_max, the
+  oracle ceiling (fire iff gain > 0) and always-B1.
+- **P2 recipe (r12b_distill.py):** init B1; value/belief/moon/points
+  heads frozen (2,694 params); loss = KL(softmax(v/τ) ‖ π) over legal
+  actions, per-record weight **w = min(1, (v_best − v_second)/SE_pair)**
+  — added at this freeze after the stage-0 smoke showed plain soft
+  targets teach uniformity (76% of K=256 states have gap < 1 SE); Adam
+  1e-5, batch 256, epochs 1–4 snapshots, **τ ∈ {0.0057, 0.0019}** (the
+  stage-0 K=256 mean per-action SE, and a third of it), **2 seeds** per
+  τ. Selection of (τ, seed, epoch) for cells B/C: highest holdout
+  equity captured by the net's argmax, subject to holdout entropy ≤ 1.0
+  (B1's is 0.77); reported next to the searcher's own captured equity
+  (ceiling), B1's and arm a's.
+- Smoke tests on the stage-0 records (mechanics only; those records are
+  not stage-1 data and no product is trained on them): both trainers run
+  end to end; numbers not read.
+- Stage-1 pace: 4.2 s/state at K=256 (first unit) → 20,000 states ≈ 19 h
+  at 2-wide (started 2026-09-26 18:20).

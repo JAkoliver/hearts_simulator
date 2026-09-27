@@ -54,6 +54,23 @@ def tensors(b, device):
     return obs, mask, mean
 
 
+def confidence(b):
+    """Per-record weight w = min(1, (v_best - v_second) / SE of that gap):
+    the oracle's own confidence that it can rank the top two actions. States
+    it cannot resolve (most of them at K=256: 76% have gap < 1 SE on the
+    stage-0 sample) contribute proportionally less, instead of teaching the
+    net a uniform policy (round 12's failure mode)."""
+    m = np.nan_to_num(np.ascontiguousarray(b['mean']), nan=-1e9)
+    se = np.nan_to_num(np.ascontiguousarray(b['se']), nan=0.0)
+    order = np.argsort(-m, axis=1)
+    i1, i2 = order[:, 0], order[:, 1]
+    rows = np.arange(len(b))
+    gap = m[rows, i1] - m[rows, i2]
+    sd = np.hypot(se[rows, i1], se[rows, i2])
+    w = np.where(sd > 0, np.minimum(1.0, gap / np.maximum(sd, 1e-9)), 1.0)
+    return np.clip(w, 0.0, 1.0).astype(np.float32)
+
+
 def captured(v, act, champ, mask):
     """mean over rows of v[act] - v[champ], rows where both legal (else 0)."""
     va = v.gather(1, act.unsqueeze(1)).squeeze(1)
@@ -113,8 +130,9 @@ def main():
     for name, p in net.named_parameters():
         p.requires_grad = not any(name.startswith(f) for f in FROZEN)
     params = [p for p in net.parameters() if p.requires_grad]
-    print(f'trainable {sum(p.numel() for p in params) / 1e6:.2f}M of '
-          f'{sum(p.numel() for p in net.parameters()) / 1e6:.2f}M params; tau {a.tau}')
+    print(f'trainable {sum(p.numel() for p in params)} of '
+          f'{sum(p.numel() for p in net.parameters())} params (heads frozen: '
+          f'{sum(p.numel() for p in net.parameters()) - sum(p.numel() for p in params)}); tau {a.tau}')
     opt = torch.optim.Adam(params, lr=a.lr)
     res = {'init': a.init, 'init_md5': file_md5_8(a.init), 'lr': a.lr, 'tau': a.tau, 'seed': a.seed,
            'batch': a.batch, 'train_records': int(len(train)), 'holdout_records': int(len(hold)),
@@ -123,7 +141,7 @@ def main():
     net.train()
     n = len(train)
     for ep in range(1, a.epochs + 1):
-        t0 = time.time(); perm = np.random.permutation(n); tot = 0.0
+        t0 = time.time(); perm = np.random.permutation(n); tot = 0.0; wsum = 0.0; wn = 0
         for s in range(0, n, a.batch):
             headroom.pace()
             b = train[perm[s:s + a.batch]]
@@ -131,11 +149,15 @@ def main():
             logits, _ = net(obs, mask)
             logp = F.log_softmax(logits, 1)
             tgt = targets(mean, mask, a.tau)
-            loss = (tgt * (torch.log(tgt.clamp_min(1e-12)) - logp)).masked_fill(~mask, 0.0).sum(1).mean()
+            w = torch.from_numpy(confidence(b)).to(device)
+            kl = (tgt * (torch.log(tgt.clamp_min(1e-12)) - logp)).masked_fill(~mask, 0.0).sum(1)
+            loss = (w * kl).sum() / w.sum().clamp_min(1e-6)
+            wsum += float(w.sum()); wn += len(b)
             opt.zero_grad(set_to_none=True); loss.backward(); opt.step()
             tot += loss.item() * len(b)
         m = evaluate(net, hold, device, a.tau)
         m['train_kl'] = tot / n; m['seconds'] = round(time.time() - t0, 1)
+        m['mean_confidence_weight'] = wsum / max(1, wn)
         res['epochs'][ep] = m
         torch.save(net.state_dict(), f'{a.out}.ep{ep}.pth')
         print(f'epoch {ep}: train KL {m["train_kl"]:.4f} | holdout KL {m["kl"]:.4f} agree '
