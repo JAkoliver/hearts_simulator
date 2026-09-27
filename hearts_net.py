@@ -521,6 +521,24 @@ class HeartsNetV5Ext(HeartsNetV5):
         return self.final_norm(x)
 
 
+class RouterMLP(nn.Module):
+    """League r12' learned router (docs/threat_bank_r12b_prereg.md P1): a small
+    MLP on the 882-dim obs v2 scoring 'the specialist's action beats the
+    champion's here'. Used by the 'mlp2' hybrid gate on tier-1 states only.
+    """
+
+    def __init__(self, obs_dim=882, width=256):
+        super().__init__()
+        self.fc1 = nn.Linear(obs_dim, width)
+        self.fc2 = nn.Linear(width, width)
+        self.fc3 = nn.Linear(width, 1)
+
+    def forward(self, observation):
+        h = F.relu(self.fc1(observation))
+        h = F.relu(self.fc2(h))
+        return self.fc3(h)
+
+
 class HeartsHybrid(nn.Module):
     """Two raw nets that SWITCH by state (docs/hybrid_specialist_probe.md):
     the CHAMPION (556 inputs) plays every decision except moon-alive THREAT
@@ -537,7 +555,7 @@ class HeartsHybrid(nn.Module):
     OBS_DIM = 882
     _PEN = None
 
-    def __init__(self, champion, specialist, gate='threat', router=None):
+    def __init__(self, champion, specialist, gate='threat', router=None, router2=None):
         super().__init__()
         self.champion = champion
         self.specialist = specialist
@@ -545,6 +563,8 @@ class HeartsHybrid(nn.Module):
         # detector from the specialist: e.g. arm b's moon head routing r1-t3);
         # default = the specialist's own aux head
         self.router = router
+        # optional LEARNED router (RouterMLP) for the 'mlp2' gate (league r12')
+        self.router2 = router2
         self.gate = gate
         self.obs_dim = 882
         pen = torch.zeros(52); pen[39:52] = 1.0; pen[36] = 13.0
@@ -566,6 +586,18 @@ class HeartsHybrid(nn.Module):
         if kind == 'threat':
             thr = float(arg) if arg else 1.0
             return (alive[:, 1:] & (pts[:, 1:] >= thr)).any(dim=1)
+        if kind == 'mlp2':
+            # learned router (league r12'): 'mlp2:T_lo:theta' - fires iff the
+            # tier-1 condition holds (router p > T_lo AND an opponent moon-alive)
+            # AND the RouterMLP's probability > theta. Conjoined with moon-alive
+            # by construction (the site's champion short-circuit relies on it).
+            t_lo, theta = (float(x) for x in arg.split(':'))
+            _, _, _, moon_logits, _ = self.router.forward_aux(
+                observation, torch.ones(observation.shape[0], 52, dtype=torch.bool,
+                                        device=observation.device))
+            p = torch.sigmoid(moon_logits[:, 1:]).max(dim=1).values
+            q = torch.sigmoid(self.router2(observation)).squeeze(1)
+            return (p > t_lo) & alive[:, 1:].any(dim=1) & (q > theta)
         if kind == 'moonhead2':
             # reference mask for the two-tier router = "some specialist plays"
             # (tier 1 fires at T_lo; tier 2 is a subset of it). Mirrors the
@@ -602,6 +634,21 @@ class HeartsHybrid(nn.Module):
             raise ValueError(f'HeartsHybrid requires 882-dim obs v2, got {observation.shape[-1]}')
         lc, vc = self.champion(observation[:, :556], legal_actions_mask)
         kind, _, arg = self.gate.partition(':')
+        if kind == 'mlp2':
+            # LEARNED router (league r12' prereg P1): on tier-1 states the
+            # RouterMLP decides between the SPECIALIST and the champion; no
+            # arm-a tier (the label it was trained on is specialist vs champion).
+            if self.router is None or self.router2 is None:
+                raise ValueError('mlp2 requires a router net and a RouterMLP')
+            t_lo, theta = (float(x) for x in arg.split(':'))
+            _, _, _, moon_logits, _ = self.router.forward_aux(observation, legal_actions_mask)
+            alive = (observation[:, 872:876] > 0.5)[:, 1:].any(dim=1)
+            pmax = torch.sigmoid(moon_logits[:, 1:]).max(dim=1).values
+            q = torch.sigmoid(self.router2(observation)).squeeze(1)
+            g = ((pmax > t_lo) & alive & (q > theta)).unsqueeze(1)
+            sdim = 882 if getattr(self.specialist, 'obs_dim', 556) == 882 else 556
+            ls, vs = self.specialist(observation[:, :sdim], legal_actions_mask)
+            return torch.where(g, ls, lc), torch.where(g, vs, vc)
         if kind == 'moonhead2':
             # TWO-TIER router (league r11 prereg §2): 'moonhead2:T_lo:T_hi'.
             # The ROUTER net is itself the tier-1 specialist (arm a): its one
@@ -652,12 +699,15 @@ class HeartsHybrid(nn.Module):
         return logits, value, bel
 
 
-def save_hybrid(path, champion_ckpt, specialist_ckpt, gate='threat', router_ckpt=None):
+def save_hybrid(path, champion_ckpt, specialist_ckpt, gate='threat', router_ckpt=None,
+                router2_ckpt=None):
     d = {'hybrid': True, 'gate': gate,
          'champion_sd': torch.load(champion_ckpt, weights_only=True, map_location='cpu'),
          'specialist_sd': torch.load(specialist_ckpt, weights_only=True, map_location='cpu')}
     if router_ckpt:
         d['router_sd'] = torch.load(router_ckpt, weights_only=True, map_location='cpu')
+    if router2_ckpt:
+        d['router2_sd'] = torch.load(router2_ckpt, weights_only=True, map_location='cpu')
     torch.save(d, path)
 
 
@@ -680,7 +730,13 @@ def net_from_checkpoint(path, map_location=None):
                 parts.append(None); continue
             buf = io.BytesIO(); torch.save(sd[k], buf); buf.seek(0)
             parts.append(net_from_checkpoint(buf, map_location))
-        net = HeartsHybrid(parts[0], parts[1], gate=sd.get('gate', 'threat'), router=parts[2])
+        router2 = None
+        if 'router2_sd' in sd:
+            router2 = RouterMLP(obs_dim=sd['router2_sd']['fc1.weight'].shape[1],
+                                width=sd['router2_sd']['fc1.weight'].shape[0])
+            router2.load_state_dict(sd['router2_sd'])
+        net = HeartsHybrid(parts[0], parts[1], gate=sd.get('gate', 'threat'), router=parts[2],
+                           router2=router2)
         net.eval()
         return net
     if 'ext_card_proj.weight' in sd:          # league r5 adapter net (882)
