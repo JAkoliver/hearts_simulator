@@ -259,3 +259,13 @@ pairs; K256 0.945 on 91; K1024 0.950 on 121. Argmax self-agreement
 0.55 / 0.62 / 0.73. Mean gap SE 0.0155 / 0.0078 / 0.0039 equity. All
 three nets agree on 23.3% of gated states (dropped from P1 training).
 **§3.4 rule → GO, K* = 64** (smallest K ≥ 0.85 on ≥ 30 pairs).
+
+## Amendment 1 (stage 1, pre-unblinding; 2026-09-26): bank K = 256, not K* = 64
+Made AFTER stage 0's numbers were seen (disclosed): the §3.4 rule keys on
+preference self-agreement (the router label), which K=64 clears (0.885);
+but the distilled-specialist product imitates the per-action VALUES,
+whose argmax self-agreement at K=64 is 0.55 (0.62 at 256) with twice the
+gap noise — round 12's lesson (imitating a noisy oracle) applies. K=256
+raises stage-1 cost ~4x in search time (≈ 11 h at 2-wide for 20,000
+states, inside the registered 3-night cap). No bar, seed, product or
+battery changes. Approved by the user: "Let's amend to k=256 full speed".
