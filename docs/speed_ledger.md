@@ -1760,3 +1760,12 @@ chunks 55 min; ~13 s/deal per process under contention, 1.3 s/deal
 effective). Block C 1,000 deals 4-wide 34 min. Block D (v3-m7 anchor,
 238-dim, far cheaper): 10,000 deals 8-wide **1 h 45 m**. Results:
 docs/passing_audit_r12_results.md; verdict equity_data/verdicts/r12_passing_audit.json.
+
+## 2026-09-26: r12' stage 0 (threat-bank oracle calibration) — GO, K*=64
+
+SearchEval --threat-bank (9039ee9c; v6.1 diag trace 6971d311 raw in all
+seats, sel-v2 clone in odd matches; judge = served match-aware flat
+searcher), 510 gated states x (64+256+1024 dets x 2 seeds), 15 units,
+**2-wide full speed: 2 h 20 m** (solo probe 20.7 s/state; 2-wide 17.4;
+4-wide 16.8 — GPU-serialised across processes). Readout
+equity_data/verdicts/r12b_stage0_readout.json.

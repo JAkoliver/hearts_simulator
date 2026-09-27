@@ -250,3 +250,12 @@ Signature: user, "I sign, build the instruments" — 2026-09-26.
   states ≈ 2.4 h at 2-wide (2.9 h solo); stage 1 will be quoted per
   state at K* from stage 0 with the same ~17 s/(6 evaluations) scaling
   in mind. R12B_CONC stays 2.
+
+## 13. Stage-0 record (2026-09-26 17:59; equity_data/verdicts/r12b_stage0_readout.json)
+510 states (15 units × ≤34; 3,060 records), 2 h 20 m at 2-wide, full
+speed (16.5 s/state effective for the six evaluations). Preference
+self-agreement (spec ≠ champ, |gap| > 1 SE in ≥ 1 seed): K64 0.885 on 78
+pairs; K256 0.945 on 91; K1024 0.950 on 121. Argmax self-agreement
+0.55 / 0.62 / 0.73. Mean gap SE 0.0155 / 0.0078 / 0.0039 equity. All
+three nets agree on 23.3% of gated states (dropped from P1 training).
+**§3.4 rule → GO, K* = 64** (smallest K ≥ 0.85 on ≥ 30 pairs).
