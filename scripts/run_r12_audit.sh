@@ -53,6 +53,7 @@ for entry in "${UNITS[@]}"; do
   [ -f "$OUT/$name.done" ] && continue
   [ -f r9_STOP ] && { echo "R12_STOP file seen; not starting more units $(date)" >> "$LOG"; break; }
   while [ "$(jobs -rp | wc -l)" -ge "$CONC" ]; do wait -n || fail=1; done
+  [ -f r9_STOP ] && { echo "STOP file seen after a unit ended; not starting more $(date)" >> "$LOG"; break; }
   run_unit "$name" "$seed" &
   started=$((started + 1))
   sleep 1; lowpri
