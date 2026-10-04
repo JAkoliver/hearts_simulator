@@ -309,3 +309,21 @@ battery changes. Approved by the user: "Let's amend to k=256 full speed".
   started 19:27 (the background launch was queued behind ~1 h of
   foreground validation/smoke work — an ops note: launch first, build
   after).
+
+## 15. Stage-1 record and stage-2 run plan (2026-10-03 20:45, before any bank record is used)
+Bank: 64 units, **23,082 judged states at K=256** (15,705 from
+clone-shooter matches, 7,377 self-play; tier-2 share 41.5%); train
+21,635 / holdout 1,447 (last 4 units). One pause (user, 2026-09-26
+22:39 → resumed 2026-10-03 12:19; 18 units kept, 2 in-flight units
+replayed). Wall time ~3 h 06 m + 8 h 11 m at 2-wide. Gate bits and all
+three nets' actions match Python on a full bank unit (u030, 397
+records, 0 mismatches). No bank record was read for anything else.
+Stage-2 driver scripts/r12b_stage2.py (resumable; preflight per unit).
+Details fixed here, pre-data: census = v6.1 self-play, 1,000 matches,
+seed block 771,000,000, recording only the RouterMLP probability on
+tier-1 states (thetas at the 25/50/75th percentiles); screens' strength
+units use base = the r7 ensemble exactly as in r11 so each arm's
+per-deal diffs pair with E25's stored rows (cost vs v6.1 = arm − E25
+per deal); the cost screen is run only on modules that pass D (a module
+failing D cannot be selected, so its cost is not needed for the
+selection — recorded as unmeasured in the frontier).
