@@ -39,7 +39,7 @@ def log(msg):
 
 
 def unit(name, stage, mode, cmd, outputs):
-    if all(os.path.exists(o) for o in outputs):
+    if outputs and all(os.path.exists(o) for o in outputs):   # units with no file outputs are guarded by their .done marker
         log(f'SKIP {name} (done)'); return
     rc = subprocess.run([sys.executable, 'scripts/r9_preflight.py', '--stage', stage, '--mode', mode]).returncode
     if rc != 0:
