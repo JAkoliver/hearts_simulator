@@ -1,0 +1,26 @@
+2026-10-03 20:32:07 START p1
+2026-10-03 20:32:15 DONE p1 8s
+2026-10-03 20:32:20 START p2_ta_s1
+2026-10-03 20:32:47 DONE p2_ta_s1 27s
+2026-10-03 20:32:51 START p2_ta_s2
+2026-10-03 20:33:18 DONE p2_ta_s2 27s
+2026-10-03 20:33:23 START p2_tb_s1
+2026-10-03 20:33:50 DONE p2_tb_s1 27s
+2026-10-03 20:33:54 START p2_tb_s2
+2026-10-03 20:34:21 DONE p2_tb_s2 27s
+2026-10-03 20:34:21 P2 SELECTED None
+2026-10-03 20:34:26 START census
+2026-10-03 20:37:30 DONE census 184s
+2026-10-03 20:37:30 THETAS {'75': 0.058, '50': 0.143, '25': 0.313}
+2026-10-03 20:38:28 CELLS ['A75', 'A50', 'A25']
+2026-10-03 20:38:33 START vecprobe_shooter_sel_v2
+2026-10-03 20:42:54 DONE vecprobe_shooter_sel_v2 261s
+2026-10-03 20:42:58 START vecprobe_shooter_sel_v1
+2026-10-03 20:47:20 DONE vecprobe_shooter_sel_v1 261s
+2026-10-03 20:47:20 DEFENSE {"A75": [-0.217, -0.23, true], "A50": [0.015, 0.005, false], "A25": [0.341, 0.344, false]}
+2026-10-03 20:47:24 START strength_A75_u0
+2026-10-03 21:16:41 DONE strength_A75_u0 1757s
+2026-10-03 21:16:46 START strength_A75_u1
+2026-10-03 21:45:59 DONE strength_A75_u1 1753s
+2026-10-03 21:45:59 FRONTIER {"thetas": {"75": 0.058, "50": 0.143, "25": 0.313}, "p2": null, "modules": {"A75": {"shooter_sel_v2.pth": {"delta": -0.217, "se": 0.029133481765140256}, "shooter_sel_v1.pth": {"delta": -0.23, "se": 0.03066007240761248}, "D": true, "cost_vs_v61": 0.1067, "cost_se": 0.03270410474002743, "C": false}, "A50": {"shooter_sel_v2.pth": {"delta": 0.015, "se": 0.03224615969095879}, "shooter_sel_v1.pth": {"delta": 0.005, "se": 0.032465813235294586}, "D": false}, "A25": {"shooter_sel_v2.pth": {"delta": 0.341, "se": 0.03396870431548535}, "shooter_sel_v1.pth": {"delta": 0.344, "se": 0.035985538191875895}, "D": false}}, "eligible": [], "selected": null, "bars": {"defense": -0.15, "cost": 0.03, "tie": 0.05}}
+2026-10-03 21:45:59 STAGE2_DONE selected=None

@@ -1,0 +1,30 @@
+{
+ "records": 3060,
+ "states": 510,
+ "K64": {
+  "state_pairs": 510,
+  "argmax_self_agreement": 0.5450980392156862,
+  "preference_pairs_(spec!=champ, |gap|>1SE in a seed)": 78,
+  "preference_self_agreement": 0.8846153846153846,
+  "mean_gap_se": 0.01550065376119792,
+  "all_three_agree_share": 0.23333333333333334
+ },
+ "K256": {
+  "state_pairs": 510,
+  "argmax_self_agreement": 0.6235294117647059,
+  "preference_pairs_(spec!=champ, |gap|>1SE in a seed)": 91,
+  "preference_self_agreement": 0.945054945054945,
+  "mean_gap_se": 0.007828104649530827,
+  "all_three_agree_share": 0.23333333333333334
+ },
+ "K1024": {
+  "state_pairs": 510,
+  "argmax_self_agreement": 0.7294117647058823,
+  "preference_pairs_(spec!=champ, |gap|>1SE in a seed)": 121,
+  "preference_self_agreement": 0.9504132231404959,
+  "mean_gap_se": 0.003911507956339414,
+  "all_three_agree_share": 0.23333333333333334
+ },
+ "K_star": 64,
+ "go": true
+}

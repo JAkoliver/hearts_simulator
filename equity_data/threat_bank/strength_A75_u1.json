@@ -1,0 +1,10 @@
+{
+ "cand": "equity_data/threat_bank/cells/r12b_A75_ensemble.pth",
+ "base": "hybrid_champ_arma_moonhead_0p1.pth",
+ "deals": 5000,
+ "seed": 1200000000,
+ "shards": 10,
+ "mean": -0.0146,
+ "se": 0.05061175434556272,
+ "p": 0.38649926988362093
+}

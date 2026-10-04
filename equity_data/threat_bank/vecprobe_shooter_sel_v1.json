@@ -1,0 +1,48 @@
+{
+ "base": "equity_data/exploiter_r11/r11_E25_ensemble.pth",
+ "attacker": "shooter_sel_v1.pth",
+ "matches": 1000,
+ "seed0": 760000000,
+ "harness": "vec",
+ "results": {
+  "r12b_A75_ensemble.pth": {
+   "n": 1000,
+   "cand_moons_per_match": 0.497,
+   "base_moons_per_match": 0.727,
+   "delta": -0.23,
+   "se": 0.03066007240761248,
+   "p_one_sided": 6.952530826577579e-14,
+   "ci95": [
+    -0.29016553128681166,
+    -0.16983446871318839
+   ],
+   "ddef_place": -0.044
+  },
+  "r12b_A50_ensemble.pth": {
+   "n": 1000,
+   "cand_moons_per_match": 0.732,
+   "base_moons_per_match": 0.727,
+   "delta": 0.005,
+   "se": 0.032465813235294586,
+   "p_one_sided": 0.561182794661541,
+   "ci95": [
+    -0.05870901138103366,
+    0.06870901138103366
+   ],
+   "ddef_place": -0.013666666666666667
+  },
+  "r12b_A25_ensemble.pth": {
+   "n": 1000,
+   "cand_moons_per_match": 1.071,
+   "base_moons_per_match": 0.727,
+   "delta": 0.344,
+   "se": 0.035985538191875895,
+   "p_one_sided": 1.0,
+   "ci95": [
+    0.27338408640488066,
+    0.4146159135951193
+   ],
+   "ddef_place": 0.04766666666666667
+  }
+ }
+}
