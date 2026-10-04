@@ -178,3 +178,12 @@ equity_data/passing_r12/readout.log
 equity_data/threat_bank/*
 !equity_data/threat_bank/*.json
 !equity_data/threat_bank/stage2.log
+equity_data/exploiter_r13/*
+!equity_data/exploiter_r13/gate_e50/
+!equity_data/exploiter_r13/ext_e50/
+!equity_data/exploiter_r13/ext_v61/
+!equity_data/exploiter_r13/ni_seed.txt
+!equity_data/exploiter_r13/chain.log
+equity_data/exploiter_r13/*/*.tricks.csv
+equity_data/exploiter_r13/*/*.log
+equity_data/exploiter_r13/*/*.done
