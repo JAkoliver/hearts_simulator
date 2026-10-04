@@ -1,0 +1,53 @@
+{
+ "thetas": {
+  "75": 0.058,
+  "50": 0.143,
+  "25": 0.313
+ },
+ "p2": null,
+ "modules": {
+  "A75": {
+   "shooter_sel_v2.pth": {
+    "delta": -0.217,
+    "se": 0.029133481765140256
+   },
+   "shooter_sel_v1.pth": {
+    "delta": -0.23,
+    "se": 0.03066007240761248
+   },
+   "D": true,
+   "cost_vs_v61": 0.1067,
+   "cost_se": 0.03270410474002743,
+   "C": false
+  },
+  "A50": {
+   "shooter_sel_v2.pth": {
+    "delta": 0.015,
+    "se": 0.03224615969095879
+   },
+   "shooter_sel_v1.pth": {
+    "delta": 0.005,
+    "se": 0.032465813235294586
+   },
+   "D": false
+  },
+  "A25": {
+   "shooter_sel_v2.pth": {
+    "delta": 0.341,
+    "se": 0.03396870431548535
+   },
+   "shooter_sel_v1.pth": {
+    "delta": 0.344,
+    "se": 0.035985538191875895
+   },
+   "D": false
+  }
+ },
+ "eligible": [],
+ "selected": null,
+ "bars": {
+  "defense": -0.15,
+  "cost": 0.03,
+  "tie": 0.05
+ }
+}

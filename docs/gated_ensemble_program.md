@@ -268,10 +268,26 @@ the site can serve 882.
    closed as an imitation target of THIS oracle; a much stronger pass
    search or a learned pass value is a different, unaudited oracle
    (open, not pursued).
-9. ROUND 12′ (next, own prereg): one threat-state search bank feeding
-   BOTH a search-judged router and a search-distilled specialist on the
-   v6.1 champion; τ/near-100 refinements ride along. Then: belief-head
-   quality audit; cross-deal opponent memory (post-mortem §7.2).
+9. ROUND 12′ — **THREAT-STATE SEARCH BANK, RUN AND CLOSED 2026-10-03:
+   NO ELIGIBLE MODULE** (docs/threat_bank_r12b_prereg.md + _results.md).
+   23,082 gated states judged by the served flat searcher (K=256). The
+   searcher is self-consistent (preference self-agreement 0.945) but
+   says the routable upside is tiny (+0.002 equity/state at the oracle
+   ceiling) and that B1's actions cost equity on average (−0.003): its
+   champion-policy rollouts do not price a deliberate shooter, so its
+   judgment and the moon-defense objective diverge. Learned router AUC
+   0.59; the distilled specialist converged on the champion's equity
+   with a flattened policy (excluded by the registered entropy cap);
+   cell A reproduced r11's exposure/cost trade-off (A75: −0.22 clone
+   defense at +0.107/deal). CLOSED: flat-search-as-judge with champion
+   rollouts for router labels / specialist targets.
+10. NEXT candidates: (a) the r11 runner-up E50 (T_hi 0.17: −0.22/−0.26
+   clone defense vs v6.1 at ~+0.02/deal) meets r12′'s own screen bars —
+   a direct battery vs v6.1 is the cheapest promotion candidate on the
+   table; (b) a SHOOTER-AWARE oracle (the threatening seat rolled out
+   by the SEL shooter policy) if search-judged defense is revisited;
+   (c) belief-head quality audit; (d) cross-deal opponent memory
+   (post-mortem §7.2).
 Ops standing rules: ≤2 concurrent SearchEval for big traces; chunked
 resumable drivers for guard-class runs (scripts/run_r7_guard_telemetry.py
 is the template); judge runs by their own progress log; gate-fires check

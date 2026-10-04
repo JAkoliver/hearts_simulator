@@ -1769,3 +1769,14 @@ searcher), 510 gated states x (64+256+1024 dets x 2 seeds), 15 units,
 **2-wide full speed: 2 h 20 m** (solo probe 20.7 s/state; 2-wide 17.4;
 4-wide 16.8 — GPU-serialised across processes). Readout
 equity_data/verdicts/r12b_stage0_readout.json.
+
+## 2026-10-03: r12' threat bank + stage 2 — NO ELIGIBLE MODULE (round closed, no battery)
+
+Bank: SearchEval --threat-bank K=256, 64 units x 8 matches, 23,082
+judged states, 2-wide full speed: **3 h 06 m (18 units) + 8 h 11 m (46
+units)** ~ 10.6 min/unit, ~1.75 s/state effective (GPU-serialised).
+Stage 2 (scripts/r12b_stage2.py): P1 router 8 s; P2 distillation 27 s
+per run (4 epochs on 21.6k records); census 184 s; clone probes 261 s
+per attacker (3 modules + base); strength 5,000-deal unit at 8 workers
+**29 m** (A75; r11's units at 8 workers were ~42 m with other load).
+Results: docs/threat_bank_r12b_results.md.

@@ -175,3 +175,6 @@ equity_data/passing_r12/*/*.log
 equity_data/passing_r12/*/*.done
 equity_data/passing_r12/chain.log
 equity_data/passing_r12/readout.log
+equity_data/threat_bank/
+!equity_data/threat_bank/*.json
+!equity_data/threat_bank/stage2.log
