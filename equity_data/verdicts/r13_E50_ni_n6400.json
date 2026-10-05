@@ -1,0 +1,19 @@
+{
+ "n": 6400,
+ "win_a": 0.51140625,
+ "win_b": 0.513125,
+ "discordant": [
+  78,
+  89
+ ],
+ "p_win": 0.8234311229937896,
+ "dplace_mean": 0.0025,
+ "dplace_se": 0.003238286861467928,
+ "p_place": 0.7799324219032097,
+ "dscore_mean": 0.07125,
+ "dscore_se": 0.08021100809283373,
+ "p_score": 0.8127887841894827,
+ "seconds": 21632.4,
+ "cand": "equity_data/exploiter_r11/r11_E50_ensemble.pth",
+ "base": "equity_data/exploiter_r11/r11_E25_ensemble.pth"
+}
