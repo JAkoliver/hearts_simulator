@@ -46,11 +46,16 @@ citations is [docs/release/RESULTS.md](docs/release/RESULTS.md).
   confidence threat states to a specialist trained inside the ensemble
   against moon-shooting attackers — a further 17% fewer moons conceded
   (40% below the raw champion), again with ordinary play statistically
+  indistinguishable; v6.2 (promoted 2026-12-12) keeps the same three
+  networks and lowers the confidence at which the specialist takes over
+  (0.26 → 0.17) — a further 18% fewer moons conceded (about half the raw
+  champion's rate on the same matches), ordinary play again
   indistinguishable. Capacity paying off exactly where the whole-net
   evaluation could not see it
   ([docs/gated_ensemble_program.md](docs/gated_ensemble_program.md),
   [docs/exploiter_league_r7_results.md](docs/exploiter_league_r7_results.md),
-  [docs/exploiter_league_r11_results.md](docs/exploiter_league_r11_results.md)).
+  [docs/exploiter_league_r11_results.md](docs/exploiter_league_r11_results.md),
+  [docs/exploiter_league_r13_results.md](docs/exploiter_league_r13_results.md)).
 
 - **External benchmark (snapshot of Perilune v5, August 2026):** against
   Nathan Sturtevant's PIMC+UCT hearts program ("xinxin") at its shipped
@@ -110,8 +115,9 @@ The released checkpoints and traces are in **GitHub Releases**
 |---|---|
 | `hearts_ai_search_match.pt` | Deployed match-aware search trace: the strongest configuration, and the v6 teacher (md5 3a2abd36) |
 | `hearts_ai_match_8a89da90.pt` + `hearts_model_final.pth` | The 8a89da90 champion network (5th match-era promotion), match-context trace + checkpoint — now the DEFAULT component and search substrate of the promoted ensemble |
-| `hearts_ensemble_710c2102.pth` + `_882trace.pt` (models-v1 release) | **Current champion (v6.1)**: two-tier gated ensemble (8a89da90 default + v6 arm a specialist/router + round-9 B1 specialist above router confidence 0.26, one 882-input module; checkpoint md5 710c2102, trace 85ee0851) — [round-11 record](docs/exploiter_league_r11_results.md), [model card](docs/release/model_cards/hearts_ensemble_710c2102.md) |
-| `hearts_ensemble_8d7816d1.pth` + `_882trace.pt` (models-v1 release) | Previous champion (v6): gated ensemble (8a89da90 default + v6 arm a specialist + moon-head router, one 882-input module; checkpoint md5 8d7816d1, trace 9d9a4f49) — [round-7 record](docs/exploiter_league_r7_results.md), [model card](docs/release/model_cards/hearts_ensemble_8d7816d1.md) |
+| `hearts_ensemble_d6990fa1.pth` + `_882trace.pt` (models-v1 release) | **Current champion (v6.2)**: the v6.1 module with the tier-2 threshold at router confidence 0.17 instead of 0.26 (same three nets; checkpoint md5 d6990fa1, trace 228c8f35) — [round-13 record](docs/exploiter_league_r13_results.md), [model card](docs/release/model_cards/hearts_ensemble_d6990fa1.md) |
+| `hearts_ensemble_710c2102.pth` + `_882trace.pt` (models-v1 release) | Previous champion (v6.1): two-tier gated ensemble (8a89da90 default + v6 arm a specialist/router + round-9 B1 specialist above router confidence 0.26, one 882-input module; checkpoint md5 710c2102, trace 85ee0851) — [round-11 record](docs/exploiter_league_r11_results.md), [model card](docs/release/model_cards/hearts_ensemble_710c2102.md) |
+| `hearts_ensemble_8d7816d1.pth` + `_882trace.pt` (models-v1 release) | Earlier champion (v6): gated ensemble (8a89da90 default + v6 arm a specialist + moon-head router, one 882-input module; checkpoint md5 8d7816d1, trace 9d9a4f49) — [round-7 record](docs/exploiter_league_r7_results.md), [model card](docs/release/model_cards/hearts_ensemble_8d7816d1.md) |
 | `hearts_ai_grandmaster.pt` / `hearts_ai_search.pt` | Champion raw-play / search traces (filenames are engine identifiers, not strength claims) |
 | `hearts_ai_search_ref_matchblind_20260724.pt` + `.pth` | The frozen match-blind reference of the N=8000 validation (md5 a1a0be31); required to reproduce the headline result |
 | `hearts_equity.pt` + `equity_v1.pth` | The equity model: score state to placement probabilities |

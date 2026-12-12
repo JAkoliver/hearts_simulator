@@ -163,9 +163,23 @@ gated decisions. Search mode may keep the champion as its rollout
 policy if the guard prefers it (search sees the threat itself) — a
 deployment decision registered per round, not an override of the guard.
 
-## 7. Sequencing — UPDATED 2026-09-20 (read this first in a new session)
+## 7. Sequencing — UPDATED 2026-12-12 (read this first in a new session)
 
-**STATE (2026-09-20): the v6.1 TWO-TIER ensemble IS the promoted champion
+**STATE (2026-12-12): v6.2 = round 13's E50 IS the promoted champion
+(8th match-era promotion).** Milestone 1797095013 = equity_data/
+exploiter_r11/r11_E50_ensemble.pth (**d6990fa1**, trace 228c8f35;
+Hall_of_Fame copies hearts_model_milestone_1797095013.pth /
+_882trace.pt) = v6.1 with the tier-2 threshold lowered 0.26 → 0.17
+(gate `moonhead2:0.1:0.17`; same three nets 8a89da90 / a9653255 /
+50492c6d). Battery vs v6.1 (docs/exploiter_league_r13_results.md): NI
+n=6,400 Δplace +0.0025 (UB95 +0.0078), win LB95 −0.005; defense gate
+pooled n=512 −0.266 moons/match (SE 0.052, p=2.2e-7; 1.512 → 1.246).
+Raw-only promotion (search substrate 3a2abd36/efdfee07 untouched). Model
+card docs/release/model_cards/hearts_ensemble_d6990fa1.md. Deployment:
+same gate kind as v6.1, so no code change — new weights,
+MODEL_MD5_EXPECT and the tier label on the perilune-site side.
+
+**Previous state (2026-09-20): the v6.1 TWO-TIER ensemble was the promoted champion
 (7th match-era promotion).** Milestone 1789949580 = equity_data/
 exploiter_r11/r11_E25_ensemble.pth (**710c2102**, trace 85ee0851) = the v6
 ensemble with a second router tier: p > 0.26 → the round-9 B1 specialist
@@ -281,13 +295,21 @@ the site can serve 882.
    cell A reproduced r11's exposure/cost trade-off (A75: −0.22 clone
    defense at +0.107/deal). CLOSED: flat-search-as-judge with champion
    rollouts for router labels / specialist targets.
-10. NEXT candidates: (a) the r11 runner-up E50 (T_hi 0.17: −0.22/−0.26
-   clone defense vs v6.1 at ~+0.02/deal) meets r12′'s own screen bars —
-   a direct battery vs v6.1 is the cheapest promotion candidate on the
-   table; (b) a SHOOTER-AWARE oracle (the threatening seat rolled out
+10. NEXT candidates (as of 2026-10-03): (a) the r11 runner-up E50 (T_hi
+   0.17: −0.22/−0.26 clone defense vs v6.1 at ~+0.02/deal) meets r12′'s
+   own screen bars — a direct battery vs v6.1 is the cheapest promotion
+   candidate on the table (RUN as round 13, item 11); (b) a SHOOTER-AWARE oracle (the threatening seat rolled out
    by the SEL shooter policy) if search-judged defense is revisited;
    (c) belief-head quality audit; (d) cross-deal opponent memory
    (post-mortem §7.2).
+11. ROUND 13 — **RUN 2026-10-04 → 12-12: PROMOTION** (docs/exploiter_
+   league_r13_prereg.md + _results.md). Battery on E50 vs v6.1, no
+   training: NI PASS (UB95 +0.0078, win LB95 −0.005); one pooled n=512
+   defense test −0.266 moons/match (p=2.2e-7; r11 shards −0.17, fresh
+   shards −0.36); guard PASS (STATE above). With E50 the r11 exposure
+   frontier is used up: E75 (T_hi 0.12) failed r11's cost screen, and
+   no threshold outside the registered three can be added after data.
+   Open candidates are 10 (b)–(d).
 Ops standing rules: ≤2 concurrent SearchEval for big traces; chunked
 resumable drivers for guard-class runs (scripts/run_r7_guard_telemetry.py
 is the template); judge runs by their own progress log; gate-fires check
