@@ -1,0 +1,65 @@
+{
+ "md5": {
+  "hearts_ai_search_match.pt": {
+   "expect": "3a2abd36",
+   "got": "3a2abd36",
+   "pass": true
+  },
+  "hearts_equity.pt": {
+   "expect": "efdfee07",
+   "got": "efdfee07",
+   "pass": true
+  },
+  "hearts_web_model.pth": {
+   "expect": "8a89da90",
+   "got": "8a89da90",
+   "pass": true
+  },
+  "Hall_of_Fame/hearts_model_milestone_1785322724.pth": {
+   "expect": "8a89da90",
+   "got": "8a89da90",
+   "pass": true
+  },
+  "equity_data/exploiter_r11/r11_E50_ensemble.pth": {
+   "expect": "d6990fa1",
+   "got": "d6990fa1",
+   "pass": true
+  },
+  "equity_data/exploiter_r11/r11_E50_ensemble_882.pt": {
+   "expect": "228c8f35",
+   "got": "228c8f35",
+   "pass": true
+  },
+  "equity_data/exploiter_r11/r11_E25_ensemble_882.pt": {
+   "expect": "85ee0851",
+   "got": "85ee0851",
+   "pass": true
+  }
+ },
+ "components": {
+  "champion_sd": {
+   "source": "Hall_of_Fame/hearts_model_milestone_1785322724.pth",
+   "source_md5": "8a89da90",
+   "pass": true,
+   "note": "91 tensors equal"
+  },
+  "router_sd": {
+   "source": "v6_stage3/arma_lr1e-4.ep3.pth",
+   "source_md5": "a9653255",
+   "pass": true,
+   "note": "120 tensors equal"
+  },
+  "specialist_sd": {
+   "source": "equity_data/exploiter_r9/B1/specialist_B1_end.pth",
+   "source_md5": "50492c6d",
+   "pass": true,
+   "note": "120 tensors equal"
+  }
+ },
+ "gate": {
+  "expect": "moonhead2:0.1:0.17",
+  "got": "moonhead2:0.1:0.17",
+  "pass": true
+ },
+ "guard_pass": true
+}

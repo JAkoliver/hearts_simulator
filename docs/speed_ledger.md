@@ -1780,3 +1780,21 @@ per run (4 epochs on 21.6k records); census 184 s; clone probes 261 s
 per attacker (3 modules + base); strength 5,000-deal unit at 8 workers
 **29 m** (A75; r11's units at 8 workers were ~42 m with other load).
 Results: docs/threat_bank_r12b_results.md.
+
+## 2026-10-04 → 12-12: r13 battery on E50 — ALL PASS (NI, pooled defense gate n=512, guard)
+
+SEL defense gate, one match per process (scripts/run_r13_gate.sh), 2-wide,
+full speed (HEARTS_NO_LOWPRI=1), SearchEval 9039ee9c:
+- E50 on the r11 gate shards 0,1,4..11 (320 units): **8 h 42 m** (10-04
+  03:50 → 12:32; ~98 s/match effective; r11's E25 row 7 h 53 m).
+- Fresh shards, E50 (256 units): 85 units in 2 h 14 m (10-04) + 171 in
+  **4 h 35 m** (10-05 00:55 → 05:30; ~96 s/match).
+- Fresh shards, v6.1 (256 units): 109 units in 2 h 52 m (10-05; ~95
+  s/match) + 147 in **3 h 18 m** (12-12 02:16 → 05:34; ~81 s/match —
+  faster than every earlier 882-trace gate sitting on this machine;
+  same binary and traces, hash-verified; cause not investigated).
+NI n=6,400 vs v6.1 (scripts/run_match_gate.py, 128 chunks x 50, 8 procs,
+full speed): **6 h 01 m** (r11 row at headroom: 6 h 01 m). Guard
+(scripts/r13_guard.py, 7 md5s + 3 tensor-equality checks): under a
+minute. Verdicts: equity_data/verdicts/r13_E50_*.json;
+docs/exploiter_league_r13_results.md.
