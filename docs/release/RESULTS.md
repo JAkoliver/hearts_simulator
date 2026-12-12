@@ -163,6 +163,14 @@ net never receives its own seat index, so per-opponent deal points
 were structurally unattributable before obs v2's relative-frame
 capture planes (class docstring, hearts_net.py).
 
+## External moon check — Bruno Tourwé's independent bench (2026-12-12)
+
+| Claim | Number | N | CI / p | Date | Citation |
+|---|---|---|---|---|---|
+| Adapter agrees with his referee (stage 1) and ignores hidden cards (stage 2) | legal sets equal on every play; answers fill-invariant | 429 deals / 1,000 positions | bench pass | 12-12 | equity_data/bruno_bench/adapter_stage{1,2}.json |
+| His published moon figures reproduced exactly | v5 392/1000, v6.1 205/1000 | 1,000 deals each | exact match | 12-12 | docs/external_moon_check_bruno_bench.md |
+| **v6.2 concedes fewer moons than v6.1 to his always-shoot attacker** | **165 vs 205 /1000**; discordant 23:63 | 1,000 paired deals | exact McNemar p=9.4e-6 (pre-specified) | 12-12 | verdicts/bruno_bench_moon_v62_vs_v61.json |
+
 ### Note on the flip/SNR figures
 
 The ledger entry (2026-07-25) quotes tension flip 36.8%, SNR 0.41,

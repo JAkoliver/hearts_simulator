@@ -71,6 +71,15 @@ citations is [docs/release/RESULTS.md](docs/release/RESULTS.md).
   [docs/xinxin_eval_report.md](docs/xinxin_eval_report.md). Perilune v5
   is a snapshot: the report is the record of that model only.
 
+- **Independent moon check (December 2026):** on Bruno Tourwé's
+  independent bench, his scripted always-shoot attacker succeeds on
+  39.2% of deals against three Perilune v5s and 20.5% against v6.1 —
+  both reproduced here to the deal with an independent adapter — and on
+  **16.5% against v6.2** (paired vs v6.1 on the same 1,000 deals:
+  63 vs 23 discordant, p < 10⁻⁵). Still above his rules bot (12.8%) and
+  xinxin (8.4%): moon defense remains the open weakness
+  ([docs/external_moon_check_bruno_bench.md](docs/external_moon_check_bruno_bench.md)).
+
 No claims about human-relative strength are made anywhere in this
 repository; human games on the site are n=1 anecdotes and labeled so.
 

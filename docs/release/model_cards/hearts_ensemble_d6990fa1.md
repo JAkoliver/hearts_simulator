@@ -44,13 +44,21 @@ Registered evaluation vs v6.1 710c2102
   3a2abd36 / efdfee07, verified unchanged; the three component state
   dicts are tensor-equal to their source files.
 
+External check (not registered; docs/external_moon_check_bruno_bench.md):
+on Bruno Tourwé's independent bench, whose v5 and v6.1 figures were
+reproduced exactly, his scripted always-shoot attacker succeeds on 165 /
+1,000 deals against three v6.2s vs 205 against v6.1 (paired, p=9.4e-6)
+— the gain transfers to a second attacker family, though 16.5% is still
+above his rules bot and xinxin.
+
 Lineage of the number: v5 → v6 cut moons conceded by 29%; v6 → v6.1 by
 a further 17%; v6.1 → v6.2 by a further 18% (about half the raw v5
 rate on the same matches), with ordinary play statistically
 indistinguishable at every step.
 
-Limits, honestly: defense measured against ONE attacker family (the
-search shooter + its clones); no claim about human attackers; one
+Limits, honestly: the registered defense was measured against ONE
+attacker family (the search shooter + its clones; the external check
+above adds a scripted always-shoot bot, unregistered); no claim about human attackers; one
 specialist training seed; this was the third battery on the B1
 specialist family (r10 failed NI by 0.002 placement, r11 and r13
 passed; disclosed before each run); the two gate parts differ (−0.17

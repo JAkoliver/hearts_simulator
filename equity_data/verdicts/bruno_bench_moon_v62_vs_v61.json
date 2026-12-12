@@ -1,0 +1,54 @@
+{
+ "instrument": {
+  "bench": "brunotourwe/hearts-bench-findings",
+  "bench_commit": "67b285e",
+  "task": "stage 5 stopping (moonDeal): moon-attacker alone vs three of the engine",
+  "seed_root": "hb1/stage5",
+  "deals": "0..999",
+  "adapter": "scripts/perilune_bench_engine.py",
+  "driver": "scripts/bruno_bench_moon.js",
+  "ctx_mode": "zero"
+ },
+ "engines": {
+  "v5": "8a89da90 (Hall_of_Fame/hearts_model_milestone_1785322724.pth)",
+  "v6.1": "710c2102",
+  "v6.2": "d6990fa1"
+ },
+ "reproduction": {
+  "v5": {
+   "ours": 392,
+   "published": 392
+  },
+  "v6.1": {
+   "ours": 205,
+   "published": 205
+  }
+ },
+ "comparison_v62_vs_v61": {
+  "v62_moons": 165,
+  "v61_moons": 205,
+  "both": 142,
+  "only_v61": 63,
+  "only_v62": 23,
+  "test": "exact one-sided McNemar (binomial on discordant deals), H1 v6.2 fewer, alpha 0.05, fixed in equity_data/bruno_bench/PLAN.md before the v6.2 run",
+  "p_one_sided": 9.381398450036544e-06,
+  "pass": true
+ },
+ "attempts_stopped_share": {
+  "v5": {
+   "attempts": 656,
+   "moons": 392,
+   "stopped": 0.4024
+  },
+  "v6.1": {
+   "attempts": 658,
+   "moons": 205,
+   "stopped": 0.6884
+  },
+  "v6.2": {
+   "attempts": 653,
+   "moons": 165,
+   "stopped": 0.7473
+  }
+ }
+}

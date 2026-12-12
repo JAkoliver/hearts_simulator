@@ -1,0 +1,42 @@
+{
+ "stage": "stage2",
+ "provenance": {
+  "benchCommit": "67b285e",
+  "uncommitted": false,
+  "gameJs": "567142b14952125a",
+  "rulesBot": "b2c7038d5ca5c49b",
+  "searchBot": "88507f3a725f066f",
+  "seedRoot": "hb1/stage2",
+  "machine": "unnamed",
+  "cores": 16,
+  "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor           ",
+  "node": "v24.18.0",
+  "jobs": 8,
+  "at": "2026-12-12T18:52:03.040Z",
+  "engines": {
+   "perilune-v61": "hearts_model_milestone_1789949580.pth"
+  }
+ },
+ "seconds": 205,
+ "result": {
+  "dealsToBuild": 1008,
+  "honesty": {
+   "checked": 1000,
+   "rebuiltDiffers": 0,
+   "foreign": 0,
+   "realBreaksFacts": 0,
+   "fillBreaksFacts": 0,
+   "firstProblem": null
+  },
+  "benchOk": true,
+  "engines": {
+   "perilune-v61": {
+    "positions": 1000,
+    "repeatDiffers": 0,
+    "fillDiffers": 0,
+    "control": null,
+    "pass": true
+   }
+  }
+ }
+}

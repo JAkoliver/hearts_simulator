@@ -1,0 +1,68 @@
+{
+ "perilune-v5": {
+  "command": [
+   "<python>",
+   "-u",
+   "<hearts_simulator>/scripts/perilune_bench_engine.py",
+   "--model",
+   "<weights>/hearts_model_final.pth",
+   "--name",
+   "perilune-v5",
+   "--ctx",
+   "zero"
+  ],
+  "foreign": false,
+  "wantsFill": true,
+  "echo": true,
+  "cwd": "<hearts_simulator>",
+  "env": {
+   "SYSTEMROOT": "C:\\Windows",
+   "SystemDrive": "C:"
+  },
+  "version": "hearts_model_final.pth"
+ },
+ "perilune-v61": {
+  "command": [
+   "<python>",
+   "-u",
+   "<hearts_simulator>/scripts/perilune_bench_engine.py",
+   "--model",
+   "<weights>/hearts_ensemble_710c2102.pth",
+   "--name",
+   "perilune-v61",
+   "--ctx",
+   "zero"
+  ],
+  "foreign": false,
+  "wantsFill": true,
+  "echo": true,
+  "cwd": "<hearts_simulator>",
+  "env": {
+   "SYSTEMROOT": "C:\\Windows",
+   "SystemDrive": "C:"
+  },
+  "version": "hearts_ensemble_710c2102.pth"
+ },
+ "perilune-v62": {
+  "command": [
+   "<python>",
+   "-u",
+   "<hearts_simulator>/scripts/perilune_bench_engine.py",
+   "--model",
+   "<weights>/hearts_ensemble_d6990fa1.pth",
+   "--name",
+   "perilune-v62",
+   "--ctx",
+   "zero"
+  ],
+  "foreign": false,
+  "wantsFill": true,
+  "echo": true,
+  "cwd": "<hearts_simulator>",
+  "env": {
+   "SYSTEMROOT": "C:\\Windows",
+   "SystemDrive": "C:"
+  },
+  "version": "hearts_ensemble_d6990fa1.pth"
+ }
+}

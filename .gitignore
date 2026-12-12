@@ -187,3 +187,9 @@ equity_data/exploiter_r13/*
 equity_data/exploiter_r13/*/*.tricks.csv
 equity_data/exploiter_r13/*/*.log
 equity_data/exploiter_r13/*/*.done
+
+# external moon check on Bruno's bench: the live registry holds local paths;
+# logs and the driver pilot are scratch (registry.example.json is tracked)
+equity_data/bruno_bench/registry.json
+equity_data/bruno_bench/*.log
+equity_data/bruno_bench/pilot_*.json

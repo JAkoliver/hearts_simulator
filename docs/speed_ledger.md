@@ -1798,3 +1798,16 @@ full speed): **6 h 01 m** (r11 row at headroom: 6 h 01 m). Guard
 (scripts/r13_guard.py, 7 md5s + 3 tensor-equality checks): under a
 minute. Verdicts: equity_data/verdicts/r13_E50_*.json;
 docs/exploiter_league_r13_results.md.
+
+## 2026-12-12: external moon check on Bruno Tourwé's bench (hearts-bench-findings @67b285e)
+
+Node 24 on Windows, Ryzen 7 7800X3D (16 threads); one Python engine process
+per seat per game (scripts/perilune_bench_engine.py, CPU, 1 torch thread;
+v6.1 checkpoint load + handshake 2.6 s). Moon test, 1,000 deals, attacker
+alone vs three of the engine (scripts/bruno_bench_moon.js): **v5 11 m 44 s
+at 7 workers; v6.1 20 m 36 s and v6.2 20 m 25 s at 6 workers**. Bench stage 1
+(40 matches, 429 deals, v6.1, 8 workers) 4 m 22 s; stage 2 (1,000
+positions, 8 workers) 3 m 25 s. Limit: each engine process commits
+~1.15 GB (PyTorch CUDA DLLs); two runs side by side (14 workers, ~42
+processes) exhausted the page file (WinError 1455) — one run at a time,
+<= 6-7 workers. Results: docs/external_moon_check_bruno_bench.md.
