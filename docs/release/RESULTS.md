@@ -147,7 +147,7 @@ BOTH available encodings of the searched teacher's knowledge are
 closed for the 7.6M net. The capacity conversation (v6) proceeds under
 its own preregistration.
 
-## v6 — capacity + structure (era 11, in progress)
+## v6 — capacity + structure (era 11, closed 08-16)
 
 | Claim | Number | N | CI / p | Date | Citation |
 |---|---|---|---|---|---|
@@ -155,13 +155,64 @@ its own preregistration.
 | Stage 0 obs v2 verified vs independent winner recursion; v1 consumers bit-identical | 17,940 decisions / 32 matches all-pass; 8a89da90 identical on 556 vs 882 inputs | 512 states | hard asserts | 08-11 | validate_obs_v2.py (3e01864) |
 | Stage 1 HeartsNetV6 (57 tokens: +4 seat tokens, moon/points aux heads) | **19.37M params, 2.55x v5-M** | - | validator all-pass | 08-11 | validate_v6_net.py (53b82cd) |
 | Stage 2 recorder (HMR3) A/A byte-identical incl. CUDA; queue-certified locally | 6,154-record instrument check | 9 matches | byte-compare pass | 08-11 | validate_v3_records.py (e44e9fb, 0087d4d) |
-| Stage 2 generation: 2,304-match bank on 4x H100 (cloud), 1/8 shooter-clone matches, attacker never recorded | ~25.3k deals targeted; measured ~4.0-4.5 s/deal effective | 24 chunks x 96 | in flight at doc time | 08-12 | v6_prereg.md stage 2; queue state in expert_data/v6_bank_cloud/ |
+| Stage 2 generation: 2,304-match bank on 4x H100 (cloud), 1/8 shooter-clone matches, attacker never recorded | **1,524,821 records**, all checks pass; $96.31 cloud | 24 chunks x 96 | validator all-pass | 08-12 | v6_prereg.md stage 2; docs/v6_postmortem.md §4 |
+| Stage 3: structure helps imitation at fixed scale; scale alone buys nothing | arm b vs c CE **0.838 vs 0.868**, teacher-match 64.2% vs 63.0%; arm a (19.37M) ties arm b (CE 0.8413 vs 0.8381) | v6 bank holdout | single seed per arm | 08-13 | docs/v6_postmortem.md §4–5 (F1, F2) |
+| Stage 3 screens: every from-scratch distill lands behind the champion | a **+0.828** (SE 0.155), b +0.628 (0.153), c +0.594 (0.143) /deal | n=2500 each | single seed each | 08-13 | v6_postmortem.md §4 |
+| **Stage 4 HALT: match-PPO from the distill damages it** (three strikes vs its own lineage) | placement **+0.296 → +0.167 → +0.080** | n=3200 per trial | SE ~0.022 | 08-13 | docs/v6_next_plan.md §1; 97a8a74 |
+| Data-scaling probe: imitation is data-bound | S2→S3 (1.0M→1.5M records) CE −0.0217 [−0.0240, −0.0194], teacher-match +0.89 pp | 123 paired holdout matches | Holm q<1e-4 | 08-15 | docs/v6_data_scaling_prereg.md §9; verdicts/v6_data_probe.json |
+| **Addendum A: strength saturated between 1.0M and 1.5M records** → Stage-2b not proposed, v6 shelved | S3 − S2 **+0.018/deal** (SE 0.074) | 2 seeds × n=5000 paired | 95% CI [−0.127, +0.163] | 08-16 | v6_data_scaling_prereg.md §11; docs/v6_postmortem.md |
 
 A discovered representation wart is recorded with Stage 0: the v1
 observation's score/void context blocks are absolute-seat while the
 net never receives its own seat index, so per-opponent deal points
 were structurally unattributable before obs v2's relative-frame
 capture planes (class docstring, hearts_net.py).
+
+## Moon defense on a fixed champion — league rounds 4–5 (era 12)
+
+Fast probe Δ = moons conceded per match vs the champion's defenders,
+clone SEL attacker, CRN-paired; negative = defends better.
+
+| Claim | Number | N | CI / p | Date | Citation |
+|---|---|---|---|---|---|
+| Fast defense probe validated: reproduces the search-SEL gate's ordering; r1-t3's defense replicates at ~10x power | r1-t3 **−0.235** (SE 0.041) | n=1,000 per net | p<1e-4 | 08-16 | docs/exploiter_league_r4_results.md; verdicts/r4_stage0_validation.json |
+| Round 4: anchored placement-reward PPO from 8a89da90 — no cell gate-eligible (closed for this baseline) | best cell A **−0.082** (SE 0.037); D/B/C +0.006 / −0.019 / +0.033 | n=1,000 per cell | A p=0.014; bar point ≤ −0.10 | 08-17 | r4 results; verdicts/r4_fastprobe_{A,B,C,D}.json |
+| Round 4 Addendum R: block-credit reward shaping — not eligible | R1 −0.063 (0.037), R2 −0.056 (0.037) | n=1,000 each | p 0.046 / 0.066 | 08-17 | r4 results; verdicts/r4_fastprobe_R{1,2}.json |
+| T0 information probes on the champion (linear, frozen 8a89da90) | per-seat points R² **0.62** (raw input 0.39); moon-alive AUC 0.975 given points taken (raw 0.911); Q♠ holder acc 0.93 (raw 0.84); per-card taken-by **0.784 = raw 0.787** (capture attribution absent) | 21,477 test records, split by match | — | 08-17 | docs/exploiter_league_r5_prereg.md §3.1; verdicts/r5_t0_info_audit.json |
+| T1: public threat information helps from-scratch students | arm b (obs v2) **−0.117** (SE 0.041) vs arm c (obs v1) +0.126 (0.041); strength b vs c −0.246/deal (SE 0.103) | n=1,000 / n=5,000 | p=0.002 (b) | 08-18 | r5 prereg §3.2; verdicts/r5_t1_fastprobe.json |
+| **Round 5: zero-init obs-v2 adapters on the champion never become a used pathway** | mechanism E − C **+0.022** (SE 0.038), UB95 +0.097; adapter mean \|w\| ≈ 0.006 | 4 trials × n=1,000 | NULL | 08-18 | docs/exploiter_league_r5_results.md |
+| Round 5 Addendum W: warm-started adapters disturb the champion at every dose → **additive inputs on 8a89da90 closed** by both delivery methods | drift 34% / 36% vs 3% bar | holdout | HALT at acceptance | 08-18 | r5 results ("Standing after round 5") |
+
+## The gated ensemble — league rounds 6–13 (era 12)
+
+A gated ensemble keeps the champion 8a89da90 for ordinary play and
+hands states a router flags as moon threats to a specialist net; the
+whole thing exports as one raw module. Defense gate = moons conceded
+per match to the SEARCH shooter (SEL), CRN-paired; NI = match
+non-inferiority vs the comparator (placement UB95 ≤ +0.030; from
+round 10, also win rate LB95 ≥ −0.025).
+
+| Claim | Number | N | CI / p | Date | Citation |
+|---|---|---|---|---|---|
+| Round 6: champion + arm b ensemble is non-inferior at match play | placement +0.003 (SE 0.006), UB95 +0.013 | n=3,200 | PASS | 08-18 | docs/exploiter_league_r6_results.md; verdicts/r6_ni_n3200.json |
+| **RETRACTION: the round-6 defense gate never tested the candidate** (882-dim defenders were zero-filled in the engine; every candidate run replayed the champion) | verdict VOID; engine fixed | — | — | 08-19 | r6 results; b7c25e9 |
+| **Match promotion #6 = v6** (round 7): champion + v6 arm a routed by arm a's moon head; raw-only, search substrate unchanged | defense **2.559 → 1.816, −0.742** (SE 0.071), 29% fewer; NI placement −0.011 (SE 0.007), UB95 +0.0004 | n=256 primary / n=3,200 | t=−10.4, p<1e-20 | 08-21 | docs/exploiter_league_r7_results.md; milestone 1787333162 (8d7816d1) |
+| Round 8: training the specialist in role against clones learns the clone, not the search attacker | L2 cell transfer vs promoted **−0.016** (SE 0.118); NI FAIL placement +0.036 (SE 0.009), UB95 +0.051 | n=128 / n=3,200 | CI [−0.25, +0.22] | 09-13 | docs/exploiter_league_r8_results.md |
+| Round 9: a moon-outcome penalty makes trained defense transfer to the search attacker, at a strength cost | cell B pooled transfer **−0.672** (SE 0.073); cost +0.141/deal (SE 0.036) | n=256 / paired screens | CI [−0.81, −0.53] | 09-16 | docs/exploiter_league_r9_results.md |
+| Round 10: the round-9 B1 ensemble fails NI placement by 0.0018 | placement +0.0180 (SE 0.0084), UB95 **+0.0318**; win LB95 −0.0109 (pass) | n=3,200 | conjunctive FAIL | 09-18 | docs/exploiter_league_r10_results.md; verdicts/r10_B1_ni_verdict.json |
+| Round 11 frontier: B1's ordinary-play cost lives in its lowest-confidence gated states | cost /deal vs promoted: T_hi 0.10 +0.103 → 0.17 −0.002 → 0.26 −0.022 | n=10,000 paired per arm | SE 0.019–0.036 | 09-20 | docs/exploiter_league_r11_results.md; verdicts/r11_stage1_frontier.json |
+| **Match promotion #7 = v6.1** (round 11, E25): two-tier router, B1 specialist above p 0.26 | defense **1.816 → 1.500, −0.316** (SE 0.091); NI placement +0.0020 (SE 0.0034), UB95 +0.0075; win LB95 −0.0027 | n=256 / n=6,400 | p=0.0003 | 09-20 | r11 results; verdicts/r11_E25_*.json; milestone 1789949580 (710c2102) |
+| v6.1 vs the raw champion on the search attacker | 2.544 → 1.522, **−1.022** (SE 0.069) | n=320 pooled | p<1e-38 | 09-20 | r11 results (item 2c) |
+| Round 12: the flat search pass is WORSE than the champion's raw pass (passing domain closed) | **+0.364 points/passing deal** (SE 0.077); oracle self-agreement 25.1% | 7,520 passing deals | t=4.76, p=2e-6 | 09-26 | docs/passing_audit_r12_results.md; verdicts/r12_passing_audit.json |
+| Round 12′: threat-state search bank yields no eligible module | search-judged router holdout AUC **0.59**; distilled specialist entropy 1.23–1.37 vs cap 1.0; A75 cost +0.107/deal (SE 0.033) | 23,082 judged states; n=10,000 paired | closed by rule | 10-03 | docs/threat_bank_r12b_results.md; verdicts/r12b_*.json |
+| **Match promotion #8 = v6.2** (round 13, E50): v6.1's nets with tier-2 threshold 0.17 | defense **−0.266 moons/match** (SE 0.052), 1.512 → 1.246; NI placement +0.0025 (SE 0.0032), UB95 +0.0078; win LB95 −0.0050 | n=512 pooled / n=6,400 | t=−5.12, p=2.2e-7 | 12-12 | docs/exploiter_league_r13_results.md; verdicts/r13_E50_*.json; milestone 1797095013 (d6990fa1) |
+| v6.2 vs the raw champion on the search attacker (descriptive) | 2.544 → 1.328, **−1.216** (SE 0.070) | n=320 | not registered | 12-12 | r13 results |
+
+All three ensemble promotions are raw-only: the served search substrate
+(3a2abd36 + efdfee07) is unchanged throughout, and the champion
+8a89da90 still plays ~95% of decisions. Ordinary play has not moved
+since July; every promotion in this era is a moon-defense gain at
+non-inferior match play.
 
 ## External moon check — Bruno Tourwé's independent bench (2026-12-12)
 
