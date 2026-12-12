@@ -113,7 +113,76 @@ def check(path):
     return ok
 
 
+def header(path):
+    """(select, seed_key, sample) from a TBK1 header; (0, 0, 0) = round-12' layout."""
+    h = open(path, 'rb').read(32)
+    return h[12], h[13], int(np.frombuffer(h[16:20], dtype='<u4')[0])
+
+
+def audit_c2(gated_path, all_path):
+    """T0 audit null contract 2 (docs/information_audit_t0_prereg.md §3.2):
+    every record of a `gated` run (decision-keyed seeds) appears in the
+    `all` run of the same match block with every field bitwise equal
+    except state_id (a per-file judged-state counter). Records are keyed
+    by search_seed, which is decision-keyed in both files."""
+    g, a = load([gated_path]), load([all_path])
+    assert header(gated_path)[:2] == (0, 1) and header(all_path)[:2] == (1, 1), 'wrong modes'
+    idx = {int(s): i for i, s in enumerate(a['search_seed'])}
+    assert len(idx) == len(a), 'duplicate search seeds in the all-mode file'
+    fields = [f for f in REC.names if f != 'state_id']
+    missing = differ = 0
+    for row in g:
+        j = idx.get(int(row['search_seed']))
+        if j is None:
+            missing += 1
+            continue
+        b = a[j]
+        if any(row[f].tobytes() != b[f].tobytes() for f in fields):
+            differ += 1
+    n_all_g = int((a['gate_lo'] == 1).sum())
+    print(f'gated records {len(g)}; all-mode records {len(a)} '
+          f'(gate_lo set on {n_all_g}); missing {missing}; differing {differ}')
+    ok = len(g) > 0 and missing == 0 and differ == 0 and n_all_g == len(g)
+    print('NULL 2 ' + ('PASS' if ok else 'FAIL'))
+    return ok
+
+
+def audit_c3(path, n=200, seed=0):
+    """T0 audit null contract 3: act_champ equals the Python 8a89da90 argmax
+    on the recorded 556 prefix for n sampled states; gate bits equal the
+    v6.1 Python ensemble's (diag trace = v6.1, tier-2 threshold 0.26)."""
+    import torch
+    from hearts_net import net_from_checkpoint
+    r = load([path])
+    sids = np.unique(r['state_id'])
+    pick = np.random.default_rng(seed).choice(sids, size=min(n, len(sids)), replace=False)
+    first = {int(s): i for i, s in reversed(list(enumerate(r['state_id'])))}
+    rr = r[[first[int(s)] for s in pick]]
+    champ = net_from_checkpoint('Hall_of_Fame/hearts_model_milestone_1785322724.pth').eval()
+    hy = net_from_checkpoint('equity_data/exploiter_r11/r11_E25_ensemble.pth').eval()
+    obs = torch.from_numpy(rr['obs']).float()
+    mask = torch.from_numpy(rr['mask']).bool()
+    with torch.no_grad():
+        lc, _ = champ(obs[:, :556], mask)
+        g = hy.gate_mask(obs, None)
+        _, _, _, ml, _ = hy.router.forward_aux(obs, mask)
+        alive = (obs[:, 872:876] > 0.5)[:, 1:].any(dim=1)
+        ghi = (torch.sigmoid(ml[:, 1:]).max(dim=1).values > 0.26) & alive
+    m_c = int((lc.argmax(1).numpy() != rr['act_champ']).sum())
+    m_lo = int((g.numpy() != (rr['gate_lo'] == 1)).sum())
+    m_hi = int((ghi.numpy() != (rr['gate_hi'] == 1)).sum())
+    print(f'states checked {len(rr)} (gate_lo set on {int((rr["gate_lo"] == 1).sum())}); '
+          f'act_champ mismatches {m_c}; gate_lo {m_lo}; gate_hi {m_hi}')
+    ok = len(rr) >= min(n, len(sids)) and m_c == 0 and m_lo == 0 and m_hi == 0
+    print('NULL 3 ' + ('PASS' if ok else 'FAIL'))
+    return ok
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'stage0':
         sys.exit(0 if stage0(sys.argv[2])['go'] else 1)
+    if sys.argv[1] == 'audit_c2':
+        sys.exit(0 if audit_c2(sys.argv[2], sys.argv[3]) else 1)
+    if sys.argv[1] == 'audit_c3':
+        sys.exit(0 if audit_c3(sys.argv[2]) else 1)
     sys.exit(0 if check(sys.argv[2]) else 1)

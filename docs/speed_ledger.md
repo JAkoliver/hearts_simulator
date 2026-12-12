@@ -1811,3 +1811,17 @@ positions, 8 workers) 3 m 25 s. Limit: each engine process commits
 ~1.15 GB (PyTorch CUDA DLLs); two runs side by side (14 workers, ~42
 processes) exhausted the page file (WinError 1455) — one run at a time,
 <= 6-7 workers. Results: docs/external_moon_check_bruno_bench.md.
+
+## 2026-12-12: T0 information audit — instrument (SearchEval 21de1c85)
+
+Null contracts (scripts/t0_audit_nulls.sh, low priority, two SearchEval
+processes): contract 1 = round-12′ unit u000 replay (8 matches, 333 gated
+states, K 256 × 1 seed) **13 m 13 s**, beside the others (~2.4 s per
+state-seed per process); contract 2 = one natural match judged in full
+at K 16 × 2 seeds (459 states) ~3.5 min, plus the gated pass (25 states);
+contract 3 (200 states, CPU) under a minute. Pace probe
+(scripts/run_t0_audit.sh probe, `--bank-select all`, K 256 × 2 seeds,
+ordinary + gated states, each unit beside contract 1): **102 s and 82 s
+per 15 states incl. model load = 6.1 s per judged state per process**,
+≈ 3.1 s per state at 2-wide. Part A quote from this row: ~11,000 states
+≈ 9.5 h at 2-wide. Freeze: docs/information_audit_t0_prereg.md §9.

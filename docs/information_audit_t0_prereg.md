@@ -242,3 +242,60 @@ locally"), on the revision that records round 5's prior T0 probes and
 routes O1 to the gated-ensemble domain route. Freeze record (binary md5,
 N, audited seed block, sample sizes) is appended at §8 step 1, before
 any audited row.
+
+## 9. Freeze record — Part A instrument (2026-12-12 14:45 PST, before any audited row)
+- **Binary:** SearchEval md5 **21de1c85**, built from search_eval.cpp md5
+  7e58e774. The round-12′ binary 9039ee9c is kept beside it as
+  build/Release/SearchEval_9039ee9c.exe. Judge unchanged: search trace
+  3a2abd36 + equity efdfee07, K = 256; state source the v6.1 diagnostic
+  trace 6971d311; no clone at the table (no `--attacker-model`).
+- **Implementation details of §3.2, fixed before data (disclosed; none
+  changes a registered quantity):**
+  1. `all` mode keys each judge seed on the DECISION index (every
+     eligible decision, judged or not): seed = unit seed + decision·64 +
+     k·8 + s. Selection therefore cannot change judging, which is what
+     null contract 2 tests. This needed a second flag,
+     `--bank-seed-key {state,decision}` (default `state` = round 12′);
+     `all` requires `decision`. §2's "ONE new selection option" is thus
+     two flags; the round-12′ configuration is untouched (contract 1).
+  2. "Sampled every N-th" is implemented as a hash draw at rate 1/N
+     (splitmix64 of unit seed and decision index), so selection cannot
+     alias with the 4-seat / 13-trick periodicity of the decision stream.
+  3. The "following vs discarding" axis does not apply to leads; leads
+     form a third value "lead (n/a)" on that axis and are reported, not
+     dropped, so the axis still partitions D.
+  4. Seed A = s 0, seed B = s 1 of the same state. The confirmed-loss
+     rule is applied in the A→B direction as worded in §3.3.
+- **Null contracts (all PASS, 2026-12-12; equity_data/t0_audit/nulls/):**
+  (1) `gated` mode on 21de1c85 reproduces round-12′ unit u000 (seed
+  800,000,000, clone in odd matches, K 256) **bitwise, 1,348,016 B**;
+  (2) one match at seed 897,000,000, K 16 × 2 seeds, decision-keyed: all
+  50 `gated` records equal their `all`-mode records in every field but
+  the per-file state counter (all-mode file: 918 records, 459 eligible
+  decisions, gate on 25); (3) on 200 states of that all-mode file the
+  recorded act_champ equals the Python 8a89da90 argmax, and gate_lo /
+  gate_hi equal the v6.1 Python ensemble's, with 0 mismatches.
+- **Pace probe** (scripts/run_t0_audit.sh probe; throwaway seeds
+  898,000,000 + u·8,000; K 256 × 2 seeds; 15 states per unit; each unit
+  beside null contract 1, i.e. two SearchEval processes): 102 s and 82 s
+  per 15 states including model load = **6.1 s per judged state per
+  process**, ≈ 3.1 s per state at 2-wide.
+- **Part A layout:** units of 8 matches at seed **900,000,000 + u·8,000**,
+  **N = 16** (judge each eligible decision with probability 1/16),
+  **48 units** (384 matches; at ~460 eligible decisions per match and
+  ~95% D, an expected ~10,500 D states). ≤ 2 concurrent, stop file
+  r9_STOP, resumable per unit. **Extension rule (outcome-blind):** if the
+  48 units hold fewer than 10,000 D states, units u048, u049, … are
+  added in order until they do; the readout uses every completed unit.
+- **Quote:** ~11,000 judged states × 3.1 s at 2-wide ≈ **9.5 h** (model
+  load amortises over ~230 states per unit, so this is an upper-side
+  figure).
+- **Analyzer:** t0_audit.py md5 ada3b838 (Part A readout, §3.3–3.4 and
+  the §5 O3 rule), reader threat_bank.py 1be7c7d9, driver
+  scripts/run_t0_audit.sh a63c35ab, contracts scripts/t0_audit_nulls.sh
+  3b9178b4. The analyzer was dry-run on contract 2's K 16 file only.
+- **Seed audit:** 897M, 898M and 900,000,000–900,384,000 appear nowhere
+  in the repository's docs, scripts or code before this record; 897M and
+  898M are now spent (contracts, probe); 900M is reserved for Part A.
+- Part B (probes) has no freeze yet: its pilot and freeze come before
+  any probe is scored.

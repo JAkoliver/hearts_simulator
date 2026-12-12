@@ -446,6 +446,8 @@ int main(int argc, char** argv) {
     bool threat_bank = false;
     std::string bank_out = "threat_bank.tbk", bank_k = "64";
     int bank_seeds = 1, bank_max_states = 0, bank_sample = 1;
+    // T0 information audit (docs/information_audit_t0_prereg.md §3.2)
+    std::string bank_select = "gated", bank_seed_key = "state";
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -495,6 +497,8 @@ int main(int argc, char** argv) {
         else if (a == "--bank-seeds") bank_seeds = std::stoi(next());
         else if (a == "--bank-max-states") bank_max_states = std::stoi(next());
         else if (a == "--bank-sample") bank_sample = std::stoi(next());
+        else if (a == "--bank-select") bank_select = next();
+        else if (a == "--bank-seed-key") bank_seed_key = next();
         else if (a == "--selftest") selftest = true;
         else if (a == "--cuda") use_cuda = true;
         else if (a == "--bf16") use_bf16 = true;
@@ -1021,7 +1025,37 @@ int main(int argc, char** argv) {
         //   i16 act_b1 | i16 act_ens | i16 act_search | u16 pad | f32 pmax
         //   f32 totals[4] | f32 obs[882] | u8 mask[52] | f32 mean[52]
         //   f32 se[52]   (mean/se NaN for illegal actions)
+        //
+        // T0 information audit (docs/information_audit_t0_prereg.md §3.2):
+        //   --bank-select {gated,all}  gated (default) = the round-12' rule
+        //       above, unchanged. all = every non-attacker PLAY decision with
+        //       >= 2 legal actions is eligible, gate or not; 1-in-bank_sample
+        //       selection is by a hash of (base seed, decision index), so it
+        //       cannot alias with seat / trick periodicity.
+        //   --bank-seed-key {state,decision}  state (default) = the round-12'
+        //       judge seed (base + state*64 + k*8 + s). decision = base +
+        //       decision*64 + k*8 + s, where the decision index counts every
+        //       eligible decision whether judged or not, so the judging of a
+        //       state does not depend on which other states were selected
+        //       (null contract 2). `all` requires `decision`.
+        //   Header: byte 12 = select (0 gated, 1 all), byte 13 = seed key
+        //   (0 state, 1 decision), bytes 16-19 = u32 bank_sample; all three
+        //   are zero in the round-12' configuration (header unchanged).
         // ------------------------------------------------------------------
+        if (bank_select != "gated" && bank_select != "all") {
+            std::cerr << "--bank-select must be gated or all\n";
+            return 2;
+        }
+        if (bank_seed_key != "state" && bank_seed_key != "decision") {
+            std::cerr << "--bank-seed-key must be state or decision\n";
+            return 2;
+        }
+        const bool sel_all = bank_select == "all";
+        const bool key_decision = bank_seed_key == "decision";
+        if (sel_all && !key_decision) {
+            std::cerr << "--bank-select all requires --bank-seed-key decision\n";
+            return 2;
+        }
         if (odim != 882) {
             std::cerr << "--threat-bank needs the 882 diagnostic trace as --opponent-model\n";
             return 2;
@@ -1095,12 +1129,27 @@ int main(int argc, char** argv) {
             std::memcpy(hdr + 6, &rsz, 2);
             uint32_t bs = seed;
             std::memcpy(hdr + 8, &bs, 4);
+            if (sel_all || key_decision) {
+                hdr[12] = sel_all ? 1 : 0;
+                hdr[13] = key_decision ? 1 : 0;
+                uint32_t smp = (uint32_t)std::max(1, bank_sample);
+                std::memcpy(hdr + 16, &smp, 4);
+            }
             rec.write(hdr, 32);
         }
         auto put = [&](const void* p, size_t n) { rec.write((const char*)p, n); };
 
-        uint32_t state_id = 0, gated_seen = 0;
+        uint32_t state_id = 0, gated_seen = 0, decision_id = 0;
         int judged_states = 0;
+        auto audit_pick = [&](uint32_t did) -> bool {   // splitmix64 of (seed, decision)
+            if (bank_sample <= 1) return true;
+            uint64_t z = ((uint64_t)(uint32_t)seed << 32) ^ (uint64_t)did;
+            z += 0x9E3779B97F4A7C15ull;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+            z ^= z >> 31;
+            return z % (uint64_t)bank_sample == 0;
+        };
         auto bt0 = std::chrono::steady_clock::now();
         bool stop = false;
         for (int mi = 0; mi < matches && !stop; ++mi) {
@@ -1125,15 +1174,21 @@ int main(int argc, char** argv) {
                         action = diag.ChooseAction(env, totals, deals, aux, obs_row, mask_row);
                         int n_legal = 0;
                         for (int i = 0; i < 52; ++i) n_legal += mask_row[i] ? 1 : 0;
-                        const bool fires = aux[0] > 0.5f && !env.IsPassing() && n_legal > 1;
-                        if (fires) {
-                            ++gated_seen;
-                            if (gated_seen % (unsigned)std::max(1, bank_sample) == 0 &&
-                                (bank_max_states <= 0 || judged_states < bank_max_states)) {
+                        const bool eligible = !env.IsPassing() && n_legal > 1;
+                        const bool fires = aux[0] > 0.5f && eligible;
+                        const uint32_t did = decision_id;
+                        if (eligible) ++decision_id;
+                        if (fires) ++gated_seen;
+                        const bool picked = sel_all
+                            ? (eligible && audit_pick(did))
+                            : (fires && gated_seen % (unsigned)std::max(1, bank_sample) == 0);
+                        if (picked) {
+                            if (bank_max_states <= 0 || judged_states < bank_max_states) {
                                 for (size_t ki = 0; ki < klist.size(); ++ki) {
                                     for (int s = 0; s < bank_seeds; ++s) {
                                         jcfg.determinizations = klist[ki];
-                                        jcfg.seed = seed + state_id * 64u + (unsigned)ki * 8u + (unsigned)s;
+                                        jcfg.seed = seed + (key_decision ? did : state_id) * 64u +
+                                                    (unsigned)ki * 8u + (unsigned)s;
                                         SearchPlayer judge(backend, sdim, jcfg);
                                         judge.SetMatchContext(totals, deals);
                                         int a_s = judge.ChooseAction(env);
@@ -1197,6 +1252,9 @@ int main(int argc, char** argv) {
         rec.close();
         std::cout << "threat_bank judged_states " << judged_states << " gated_seen " << gated_seen
                   << " records " << (judged_states * (int)klist.size() * bank_seeds) << "\n";
+        if (sel_all || key_decision)
+            std::cout << "bank_select " << bank_select << " seed_key " << bank_seed_key
+                      << " eligible_decisions " << decision_id << " sample " << bank_sample << "\n";
         std::cout << "results " << bank_out << "\n";
         return 0;
     }
