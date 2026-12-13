@@ -1,0 +1,75 @@
+{
+ "device": "cuda",
+ "script_md5": "5b523c2478e992f045fbf349a60da041",
+ "load_s": 0.8,
+ "null3": {
+  "got": {
+   "D": 10234,
+   "LEAD": 2760,
+   "QS-HAND": 1608
+  },
+  "expected": {
+   "D": 10234,
+   "LEAD": 2760,
+   "QS-HAND": 1608
+  },
+  "overlap_LEAD_QS": 610,
+  "seed_identical": 10234
+ },
+ "null1": {
+  "n": 200,
+  "seed": 0,
+  "mismatches": 0,
+  "exact_ties": 0,
+  "seconds": 0.8
+ },
+ "forward": {
+  "b": {
+   "exact_ties": 0,
+   "legal": true,
+   "seconds": 1.0
+  },
+  "c": {
+   "exact_ties": 0,
+   "legal": true,
+   "seconds": 0.9
+  }
+ },
+ "holdout": {
+  "records": 80220,
+  "files": 768,
+  "seconds_load": 2.8
+ },
+ "null2": {
+  "b": {
+   "reproduced": 0.6418598853153827,
+   "recorded": 0.6419222139117428,
+   "diff": -6.232859636001731e-05,
+   "seconds": 3.8
+  },
+  "c": {
+   "reproduced": 0.6296434804288208,
+   "recorded": 0.6295686861131887,
+   "diff": 7.479431563206518e-05,
+   "seconds": 3.3
+  }
+ },
+ "null4": {
+  "nonfinite": {
+   "b": 0,
+   "c": 0,
+   "a": 0,
+   "champ": 0
+  }
+ },
+ "ok": {
+  "3": true,
+  "1": true,
+  "2b": true,
+  "2c": true,
+  "4": true
+ },
+ "all_pass": true,
+ "actions_md5": "9349ea423513e8ecf4d20d7635039c7a",
+ "seconds_total": 13.4
+}

@@ -196,3 +196,43 @@ presented: students fed the stored float obs (u8 re-quantised figure
 reported, not used), single training seed per arm stated as a limit.
 Freeze record (analysis script md5, arm md5s, null contract results)
 follows in §8 before any Δ or I is computed.
+
+## 8. Freeze record (2026-12-13 13:38 PST, before any Δ or I is computed)
+- **Analysis script:** carrier_check.py, md5 5b523c24. It imports
+  t0_audit.py (`load_pairs`, `features`, `cmean`; ada3b838) and
+  v6_distill.py (`build_net`, `eval_holdout`). Device: CUDA, fp32, no
+  TF32; process BELOW_NORMAL. Preflight (vecprobe, mode "low priority")
+  OK.
+- **Arms (md5-checked at load):** a a9653255, b 8b1d1551, c 8fc48fe9.
+- **Implementation details fixed here:**
+  1. State identity across seeds: seed A's record supplies obs, mask,
+     act_champ and act_arma. Both seeds' records are byte-identical in
+     those fields on all 10,234 D states.
+  2. Argmax over masked logits; exact top-logit ties are counted (0 for
+     arms b and c on D; 0 in null contract 1).
+  3. The u8 robustness input is round(obs × 255) / 255.
+  4. One-sided p = Φ(−z) with z = mean / clustered SE. Holm runs within
+     each family; an undefined SE counts as p = 1.
+  5. Per bin the outcome is mechanical: carrier = either Δ test on the
+     bin rejects; information = the I test on the bin rejects; then
+     R1/R2/R3/R4 as in §4.
+  6. Specificity bootstrap: multinomial cluster weights over the 384
+     match clusters, 2,000 resamples, seed 20,261,214; bin − REST of
+     the cluster-weighted means; SE and 2.5/97.5% quantiles reported.
+  7. The run refuses unless the null-contract JSON says all pass and
+     the four action vectors hash to the same md5 (9349ea42).
+- **Null contracts, run 13:37 PST (equity_data/carrier_check/nulls.json,
+  md5 684ea7b5; 13.4 s in all), all PASS:**
+  1. Arm a: 200 D states (seed 0), 0 mismatches with act_arma, 0 ties.
+  2. Holdout 80,220 records from 768 bank files. Arm b reproduces
+     0.64186 vs recorded 0.64192 (−0.00006); arm c 0.62964 vs 0.62957
+     (+0.00007).
+  3. D 10,234, LEAD 2,760, QS-HAND 1,608; LEAD ∩ QS-HAND 610.
+  4. 0 non-finite judge values at any chosen card (champion, a, b, c),
+     both seeds; every b and c argmax is legal.
+- **Timing quote for the run:** the null run did every forward pass the
+  run needs (plus the holdout scoring) in 13.4 s; the run adds the u8
+  re-pass and the bootstrap. Quote: under 1 minute.
+- Outcome-blind: the null run computed no judge value at any student's
+  card beyond the finiteness check; no Δ, I or agreement rate has been
+  printed.

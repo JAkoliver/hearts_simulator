@@ -1840,3 +1840,12 @@ champion forward + 31 probe fits (linear, MLP, raw baseline) **70 s**; the
 pilot-based quote (8–10 min) overstated it ~8×, because the 20k-record
 pilot's 43–48 s were mostly fixed costs. Results:
 docs/information_audit_t0_results.md.
+
+## 2026-12-13: Information carrier check — null contracts and run
+carrier_check.py (5b523c24), RTX 4090 CUDA fp32, BelowNormal, desktop in
+use. Null contracts **13.4 s**: D-state load from 48 tbk files 0.8 s;
+arm a forward on 200 states 0.8 s; arms b and c forward on 10,234 states
+about 1 s each; v6-bank holdout scan 2.8 s plus scoring 80,220 records
+3.3–3.8 s per arm. Registered run **2.7 s** (float + u8 forwards of b
+and c, Δ/I, Holm, 2,000-resample cluster bootstrap). Quote was "under
+1 minute". Results: docs/information_carrier_check_results.md.
