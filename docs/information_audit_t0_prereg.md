@@ -299,3 +299,76 @@ any audited row.
   898M are now spent (contracts, probe); 900M is reserved for Part A.
 - Part B (probes) has no freeze yet: its pilot and freeze come before
   any probe is scored.
+
+## 10. Freeze record — Part B probes (2026-12-13 10:15 PST, before any probe is scored)
+- **Script:** t0_probes.py md5 **11cd494d**; champion
+  Hall_of_Fame/hearts_model_milestone_1785322724.pth, md5 8a89da90
+  (asserted at start). Output: equity_data/t0_audit/partB_readout.json.
+  Runs at BelowNormal priority.
+- **Data:** the v6 bank, PLAY records only (the six features are
+  trick-play quantities; pass records are excluded): 2,304 matches,
+  1,291,433 play records. **Holdout** = the bank's own rule,
+  md5(file:match) % 20 == 0: 123 matches, **67,938 records**, all
+  scored (the same rows as round 5's holdout play records). **Train** =
+  non-holdout matches in a seeded shuffle (seed 20,261,213, used nowhere
+  else in the repository), whole matches until ≥ 200,000 records: 359
+  matches, 200,109 records, cut to exactly **200,000** (tail of the last
+  match dropped). No train/holdout overlap (asserted).
+- **Token:** all six features are deal-level, none per-card, so the
+  "matching token" is the **global token** after final_norm (320-d) for
+  every feature.
+- **Implementation details fixed here (§4 left them open):**
+  1. B1 and B3 targets are the 3 opponents (relative seats 1–3), as
+     §4's table says. Round 5's 4-seat forms (and its moon-alive AUC
+     conditional on points taken) are reported side by side, never
+     banded.
+  2. **B2 = REVEALED void** (an opponent failed to follow the suit):
+     public information. The v1 input already carries it (obs 165–180)
+     in ABSOLUTE seats; the target is the relative-frame version, which
+     makes B2 the same kind of test as B1/B3 (§4: "relative-frame
+     attribution"). Relative seat k = absolute (seat + k) mod 4. Void
+     from the TRUE hidden hands is a belief quantity, not information
+     the input could carry, and with an unknowable part its AUC ceiling
+     sits below the bands; it is reported as a side figure, never
+     banded.
+  3. B4 is round 5's 5-way label (unseen, which includes "in own hand",
+     / captured by relative seat 0–3).
+  4. B5 = winning seat so far (3-way, relative seats 1–3, states with
+     at least one card on the table) and points on the table (R², all
+     states). B6 = points left (26 − points captured) and tricks left.
+     A feature made of two quantities (B5, B6) takes the **weaker**
+     quantity's band. Within one quantity, per-seat / per-suit outputs
+     are averaged (round 5's convention).
+  5. Probes (no tuning; the holdout is scored once): primary linear =
+     round 5's code (closed-form ridge λ = 1 for R²; full-batch L-BFGS
+     logistic/softmax, 200 iterations, L2 1e-4, standardized inputs).
+     MLP = 256 hidden ReLU, Adam 1e-3, weight decay 1e-4, batch 1,024,
+     15 epochs, seed 0, standardized inputs and regression targets.
+     Input baseline = the linear probe on the raw 556.
+  6. **Part C is applied mechanically** from the Part A readout
+     (equity_data/t0_audit/partA_readout.json, md5 a7eda20c), with §5's
+     links as a table: Q♠ status → B4; following vs discarding → B2;
+     moon-alive → B3; points in current trick → B5 and B1; position in
+     trick → B5; trick number 9–13 → B6; match stage → B1; hearts broken
+     and legal moves → none. Outcome O3 if Part A is flat (it is not);
+     O1 if any hot bin's linked feature is not decoded; O2 if all are
+     decoded; a hot bin with no linked feature is reported as
+     unresolved. Part A's hot bins: position = lead (→ B5); following
+     vs discarding = lead (n/a), the same 2,760 states (→ B2 by the
+     axis link); Q♠ in own hand (→ B4).
+- **Noted before scoring, so it cannot be read as post hoc:** at the
+  hot bins' own states, the linked features carry little: when Q♠ is
+  in one's own hand its location is in the input; at a lead the current
+  trick is empty; discarding does not apply to a lead. The mechanical
+  reading follows the registered links anyway, and this note is
+  reported next to it, not used to override it.
+- **Outcome-blind checks:** (a) seat frame: relative points from the
+  taken-by planes equal the absolute round scores rotated by the
+  record's seat on 20,000 of 20,000 rows; (b) the 2,961 revealed voids
+  in those rows never contradict the true hands (0 cases), which also
+  confirms the label order is relative seats 1–3; (c) trick
+  reconstruction for B5: 0 inconsistent rows.
+- **Pilot:** two timing-only runs on train-pool matches only (20,215
+  fit / 5,031 scored, never the holdout; scores computed but neither
+  stored nor printed): 43 s, then 48 s after item 2's B2 definition was
+  fixed. **Quote:** ~10× the pilot's training size, so ≈ 8–10 min.

@@ -222,6 +222,19 @@ non-inferior match play.
 | His published moon figures reproduced exactly | v5 392/1000, v6.1 205/1000 | 1,000 deals each | exact match | 12-12 | docs/external_moon_check_bruno_bench.md |
 | **v6.2 concedes fewer moons than v6.1 to his always-shoot attacker** | **165 vs 205 /1000**; discordant 23:63 | 1,000 paired deals | exact McNemar p=9.4e-6 (pre-specified) | 12-12 | verdicts/bruno_bench_moon_v62_vs_v61.json |
 
+## T0 information audit — where the champion's ordinary play loses, and whether it lacks the information (2026-12-13)
+
+Champion 8a89da90 (the net behind ~95% of v6.2's decisions), judged by
+the served flat searcher at K = 256 with two cross-fitted seeds.
+Registered outcome **O1**, weakly carried (see the results doc).
+
+| Claim | Number | N | CI / p | Date | Citation |
+|---|---|---|---|---|---|
+| The searcher sees headroom in ordinary play (not flat) | **+0.00384 equity/decision** (SE 0.00025), UB95 0.0043 vs O3 threshold 0.001; confirmed-loss rate 10.7% | 10,234 states / 384 matches | match-clustered | 12-13 | docs/information_audit_t0_results.md; equity_data/t0_audit/partA_readout.json |
+| The loss concentrates on leads and on holding Q♠ | lead: 27% of decisions, **53% of loss**; Q♠ in own hand: 16% / **39%** | same | mean > 2 SE each | 12-13 | same |
+| The champion's linear read of opponents' points taken is poor; revealed voids, moon-alive and points/tricks left are decoded | B1 R² **0.52**; B2 AUC 0.96; B3 0.99; B6 0.97; B4 acc 0.92 (partial); B5 absent | 67,938 holdout records | registered bands | 12-13 | equity_data/t0_audit/partB_readout.json |
+| Round 5's probes replicate | B1 (4-seat) 0.617 vs 0.624; B3 cond. 0.975 vs 0.975; B4 0.924 vs 0.932 | same holdout rows | same bands | 12-13 | results doc |
+
 ### Note on the flip/SNR figures
 
 The ledger entry (2026-07-25) quotes tension flip 36.8%, SNR 0.41,

@@ -1825,3 +1825,18 @@ ordinary + gated states, each unit beside contract 1): **102 s and 82 s
 per 15 states incl. model load = 6.1 s per judged state per process**,
 ≈ 3.1 s per state at 2-wide. Part A quote from this row: ~11,000 states
 ≈ 9.5 h at 2-wide. Freeze: docs/information_audit_t0_prereg.md §9.
+
+## 2026-12-13: T0 information audit — Part A run and Part B probes
+
+Part A (scripts/run_t0_audit.sh audit, SearchEval 21de1c85, 48 units × 8
+matches, `--bank-select all` at 1/16, K 256 × 2 seeds, 2-wide,
+BelowNormal priority, desktop otherwise idle): **10,875 judged states in
+10 h 25 m of run time** over two sittings (6 h 19 m for units 0–28, then
+4 h 06 m for 29–47 after a user pause) = **3.45 s per judged state at
+2-wide**; units 17–35 min each (~225 states). The pace-probe quote was
+9.5 h (3.1 s/state), so it ran ~10% slow. Part B (t0_probes.py, one GPU
+process, BelowNormal): bank scan + 200,000 / 67,938-record split +
+champion forward + 31 probe fits (linear, MLP, raw baseline) **70 s**; the
+pilot-based quote (8–10 min) overstated it ~8×, because the 20k-record
+pilot's 43–48 s were mostly fixed costs. Results:
+docs/information_audit_t0_results.md.
