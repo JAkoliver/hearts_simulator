@@ -6,6 +6,14 @@ scripts/r14_stage1.py (md5 499d0461), mode "low priority" (BelowNormal),
 8 workers, 15:22–18:07. Verdict:
 equity_data/verdicts/r14_stage1_screen.json (md5 0e09764c).
 
+> **Follow-up (2026-12-14, judge calibration check):** on T0's states the
+> judge is calibrated in its own world (κ 0.95, TRACKS) and its best card
+> saves deal points there (T2 positive), but not with v6.2 continuing
+> against anchors (T3 inconclusive): reading R-B, field dependence. Arm
+> b's leads gain the predicted equity (+0.00196 vs +0.00198) yet cost
+> 0.162 points per lead decision in the screen's field (z −2.25). See
+> docs/judge_calibration_results.md.
+
 **Registered outcome: the screen closes the round.** Neither candidate
 meets the strength bar S (z ≤ −1.645), so neither is eligible, nothing
 is selected, and the §5 battery (match gate, defense NI, guard) does not

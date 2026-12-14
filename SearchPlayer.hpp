@@ -179,6 +179,12 @@ public:
         // decision and shoots only while shoot >= normal. Requires
         // match_aware (equity units + completed-rollout scoring).
         std::string shooter_mode;
+        // Judge calibration check (docs/judge_calibration_prereg.md §3, F1):
+        // use the env's TRUE hidden hands as the single determinization
+        // (determinizations ignored, sampler and rng untouched) and record
+        // per-action deal points in LastStats().pts. Off by default; when
+        // off nothing changes (null contract N1).
+        bool true_hands = false;
     };
 
     // Shared-backend constructor: many players (threads) funnel inference
@@ -227,7 +233,8 @@ public:
         std::vector<float> mean;    // per-action mean rollout value
         std::vector<float> se;      // std of per-det results / sqrt(n); 0 if n<2
         std::vector<int> n;         // per-action determinization count
-        int n_dets = 0;             // dets used for this decision (k vs k_endgame)
+        std::vector<float> pts;     // true_hands only: per-action deal points of the deciding seat
+        int n_dets = 0;            // dets used for this decision (k vs k_endgame)
         bool pass_phase = false;    // decision was a passing-phase pick
         bool valid = false;         // per-action stats populated
     };
@@ -288,9 +295,10 @@ public:
             *std::max_element(probe_totals_.begin(), probe_totals_.end()) >= 85.0) {
             n_dets = cfg_.k_endgame;
         }
+        if (cfg_.true_hands) n_dets = 1;
         BuildContext(env);
         std::vector<std::array<std::vector<int>, 4>> dets(n_dets);
-        for (auto& d : dets) d = SampleHands(env);
+        for (auto& d : dets) d = cfg_.true_hands ? TrueHands(env) : SampleHands(env);
 
         std::vector<Sim> sims;
         sims.reserve(legal.size() * dets.size());
@@ -362,6 +370,13 @@ public:
             }
             last_stats_.se[ai] = static_cast<float>(se);
         }
+        if (cfg_.true_hands) {
+            last_stats_.pts.assign(legal.size(), std::nanf(""));
+            for (const auto& s : sims) {
+                if (s.done) last_stats_.pts[s.tag] =
+                    static_cast<float>(s.sim_env.GetRoundScores()[me]);
+            }
+        }
 
         // Soft teacher target: softmax over mean action values (points).
         last_pi_.fill(0.0f);
@@ -389,6 +404,44 @@ public:
     void SetMatchContext(const std::array<double, 4>& totals, int deals) {
         probe_totals_ = totals;
         probe_deals_ = deals;
+    }
+
+    // The env's true hands as a determinization (absolute seats, card ids):
+    // the judge calibration check's F1 world.
+    static std::array<std::vector<int>, 4> TrueHands(const HeartsEnv& env) {
+        std::array<std::vector<int>, 4> hands;
+        for (int p = 0; p < 4; ++p) {
+            for (const auto& c : env.GetState().hands[p]) {
+                hands[p].push_back((static_cast<int>(c.suit) * 13) + (c.rank - 2));
+            }
+        }
+        return hands;
+    }
+
+    // Null contract N6: do the true hands satisfy every constraint the
+    // sampler enforces (own hand, hand sizes, observed voids, pinned
+    // passed cards, exactly the unseen cards)? Builds the context itself.
+    bool TrueHandsConsistent(const HeartsEnv& env) {
+        BuildContext(env);
+        auto h = TrueHands(env);
+        std::vector<int> mine = h[ctx_.me], ref = ctx_.my_hand;
+        std::sort(mine.begin(), mine.end());
+        std::sort(ref.begin(), ref.end());
+        if (mine != ref) return false;
+        std::vector<int> theirs;
+        for (int k = 1; k < 4; ++k) {
+            int abs_seat = (ctx_.me + k) % 4;
+            if (static_cast<int>(h[abs_seat].size()) != ctx_.cap[k - 1]) return false;
+            for (int c : h[abs_seat]) {
+                if (ctx_.is_void[k - 1][c / 13]) return false;
+                if (ctx_.pinned_rel[c] >= 0 && ctx_.pinned_rel[c] != k - 1) return false;
+                theirs.push_back(c);
+            }
+        }
+        std::sort(theirs.begin(), theirs.end());
+        std::vector<int> unseen = ctx_.unseen;
+        std::sort(unseen.begin(), unseen.end());
+        return theirs == unseen;
     }
 
     // Sample one determinization for the current context (public: selftest).

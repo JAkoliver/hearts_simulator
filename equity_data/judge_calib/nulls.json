@@ -1,0 +1,92 @@
+{
+ "script_md5": "33db064bd9c382b153ce5e49c22d2bfc",
+ "n1": {
+  "records": 60,
+  "bytes": 242912,
+  "prefix_equal": true,
+  "pass": true
+ },
+ "units_checked": [
+  0
+ ],
+ "per_unit": [
+  {
+   "unit": 0,
+   "cal": 268,
+   "tbk_states": 268,
+   "base_equal": true,
+   "n2_fields": {
+    "sid": true,
+    "did": true,
+    "match": true,
+    "deal": true,
+    "seat": true,
+    "gate_lo": true,
+    "gate_hi": true,
+    "act_champ": true,
+    "act_arma": true,
+    "act_b1": true,
+    "pmax": true,
+    "act_ens": true,
+    "n_legal": true,
+    "totals": true,
+    "obs": true,
+    "mask": true
+   },
+   "n2": true,
+   "n3_mismatch": 0,
+   "n3": true,
+   "n6_tested": 50,
+   "n6_fail": 0,
+   "n6": true,
+   "guard": {
+    "diag": {
+     "rows": 46269.0,
+     "fallbacks": 133.0,
+     "verified": 1000.0,
+     "maxdiff": 2.38419e-05,
+     "verify_argmax_mismatch": 0.0
+    },
+    "screen": {
+     "rows": 9479.0,
+     "fallbacks": 33.0,
+     "verified": 1000.0,
+     "maxdiff": 2.38419e-05,
+     "verify_argmax_mismatch": 0.0
+    }
+   }
+  }
+ ],
+ "n4": {
+  "deals": 200,
+  "seed": 5570000,
+  "deal_mismatches": 0,
+  "seat_point_mismatches": 0,
+  "pass": true,
+  "seconds": 193.5
+ },
+ "n5": {
+  "device": "cuda",
+  "actions_md5": "9349ea423513e8ecf4d20d7635039c7a",
+  "carrier_check": "9349ea423513e8ecf4d20d7635039c7a",
+  "pass": true,
+  "seconds": 1.4
+ },
+ "n7": {
+  "E1": 0.6007462686567164,
+  "P1": 0.585820895522388,
+  "P2": 0.5783582089552238,
+  "pass": true
+ },
+ "ok": {
+  "N1": true,
+  "N2": true,
+  "N3": true,
+  "N6": true,
+  "N4": true,
+  "N5": true,
+  "N7": true
+ },
+ "all_pass": true,
+ "seconds_total": 194.9
+}

@@ -196,3 +196,5 @@ equity_data/exploiter_r13/*/*.done
 equity_data/bruno_bench/registry.json
 equity_data/bruno_bench/*.log
 equity_data/bruno_bench/pilot_*.json
+equity_data/judge_calib/*
+!equity_data/judge_calib/*.json

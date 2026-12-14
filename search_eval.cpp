@@ -173,6 +173,140 @@ private:
     int obs_dim_ = 556;
 };
 
+// ---------------------------------------------------------------------------
+// Judge calibration check (docs/judge_calibration_prereg.md)
+// ---------------------------------------------------------------------------
+
+// Observation rows for the calibration nets (882 wide). The F2 deciding
+// seat (v6.2) gets ZERO match context, as neutral_raw_eval's _obs_for_net
+// does (MatchRawPolicy with zero totals would set dim 555 to 1.0, which is
+// not what the screen fed v6.2).
+//   diag (F0, the actual table): obs | true match context | ext - exactly as
+//     the threat-bank DiagPolicy builds it.
+//   screen (F2, v6.2): obs | six zero context dims | ext - exactly as
+//     ScreenV6Seat / neutral_raw_eval's _obs_for_net.
+static void CalibRow(const HeartsEnv& env, const std::array<double, 4>* totals, int deals,
+                     float* row, bool* mask) {
+    auto obs = env.Observe();
+    int me = env.GetCurrentPlayer();
+    std::fill(row, row + 882, 0.0f);
+    std::copy(obs.begin(), obs.begin() + 550, row);
+    auto ext = env.ObserveExtFor(me);
+    std::copy(ext.begin(), ext.end(), row + 556);
+    if (totals) {
+        double mx = *std::max_element(totals->begin(), totals->end());
+        for (int i = 0; i < 4; ++i) row[550 + i] = (float)((*totals)[(me + i) % 4] / 100.0);
+        row[554] = (float)(deals / 20.0);
+        row[555] = (float)((100.0 - mx) / 100.0);
+    }
+    std::fill(mask, mask + 52, false);
+    auto lr = env.GetLegalActions();
+    for (int i = 0; i < 13; ++i) {
+        if (lr[i] != -1) mask[lr[i]] = true;
+    }
+}
+
+// Exact-argmax guard (judge calibration speed-up, freeze record): batched
+// CUDA forwards whose argmax is provably the CPU single-row argmax. A row
+// whose CUDA top-2 legal-logit gap is below `thr` is recomputed on the CPU
+// single-row path (the reference the replay and the screen use) and that
+// argmax is taken. Measured |CUDA - CPU| legal-logit error is <= 2.5e-4
+// (u036 of the first run; amendment §13), far below thr/2. The first `verify` rows of each process are ALSO run on the
+// CPU: max |diff| and argmax agreement are reported, and Breached() fails the
+// process if the error bound or the argmax ever disagrees.
+class GuardedNet {
+public:
+    GuardedNet(const std::string& path, float thr, int verify) : thr_(thr), verify_left_(verify) {
+        cpu_ = torch::jit::load(path);
+        cpu_.eval();
+        gpu_ = torch::jit::load(path, torch::Device(torch::kCUDA));
+        gpu_.eval();
+    }
+    std::vector<int> Choose(const std::vector<float>& rows, const std::vector<uint8_t>& masks, int n) {
+        torch::NoGradGuard g;
+        torch::Tensor o = torch::from_blob((void*)rows.data(), {n, 882}, torch::kFloat32).clone();
+        torch::Tensor m = torch::zeros({n, 52}, torch::kBool);
+        bool* mp = m.data_ptr<bool>();
+        for (int i = 0; i < n * 52; ++i) mp[i] = masks[i] != 0;
+        auto lg = gpu_.forward({o.to(torch::kCUDA), m.to(torch::kCUDA)}).toTuple()
+                      ->elements()[0].toTensor().to(torch::kCPU).contiguous();
+        const float* lp = lg.data_ptr<float>();
+        std::vector<int> out(n);
+        for (int i = 0; i < n; ++i) {
+            const float* r = lp + (size_t)i * 52;
+            int t1 = -1;
+            float v1 = -INFINITY, v2 = -INFINITY;
+            for (int a = 0; a < 52; ++a) {
+                if (!masks[(size_t)i * 52 + a]) continue;
+                if (t1 < 0 || r[a] > v1) { v2 = v1; v1 = r[a]; t1 = a; }
+                else if (r[a] > v2) v2 = r[a];
+            }
+            out[i] = t1;
+            ++rows_;
+            const bool need = (v1 - v2) < thr_;
+            const bool verify = verify_left_ > 0;
+            if (need || verify) {
+                auto cl = cpu_.forward({o.slice(0, i, i + 1), m.slice(0, i, i + 1)}).toTuple()
+                              ->elements()[0].toTensor().contiguous();
+                int ca = cl.argmax(1).item<int>();
+                if (verify) {
+                    --verify_left_;
+                    ++verified_;
+                    const float* cp = cl.data_ptr<float>();
+                    for (int a = 0; a < 52; ++a)
+                        if (masks[(size_t)i * 52 + a]) maxdiff_ = std::max(maxdiff_, std::fabs(cp[a] - r[a]));
+                    if (ca != t1 && !need) ++mismatch_;
+                }
+                if (need) { ++fallbacks_; out[i] = ca; }
+            }
+        }
+        return out;
+    }
+    bool Breached() const { return mismatch_ > 0 || maxdiff_ > 1e-3f; }
+    std::string Report(const char* name) const {
+        std::ostringstream s;
+        s << name << " rows " << rows_ << " fallbacks " << fallbacks_ << " verified " << verified_
+          << " maxdiff " << maxdiff_ << " verify_argmax_mismatch " << mismatch_;
+        return s.str();
+    }
+private:
+    torch::jit::script::Module cpu_, gpu_;
+    float thr_;
+    int verify_left_;
+    long rows_ = 0, fallbacks_ = 0, verified_ = 0, mismatch_ = 0;
+    float maxdiff_ = 0.0f;
+};
+
+// Deal-end match equity for `seat`, mirroring SearchPlayer::ScoreEquity:
+// exact win value (P1 with tie mass) if the match ends this deal, else the
+// equity net's P(place 1) at the post-deal score state.
+static double CalibEquity(torch::jit::script::Module& eq, const std::array<double, 4>& totals,
+                          int deals_played, const std::array<int, 4>& sc, int seat) {
+    std::array<double, 4> t = totals;
+    for (int i = 0; i < 4; ++i) t[i] += sc[i];
+    if (*std::max_element(t.begin(), t.end()) >= 100.0) {
+        double mine = t[seat];
+        int better = 0, tied = 0;
+        for (int i = 0; i < 4; ++i) {
+            if (i == seat) continue;
+            if (t[i] < mine) ++better;
+            else if (t[i] == mine) ++tied;
+        }
+        return better > 0 ? 0.0 : 1.0 / (1 + tied);
+    }
+    const int deals_after = deals_played + 1;
+    torch::Tensor x = torch::zeros({1, 10}, torch::kFloat32);
+    float* row = x.data_ptr<float>();
+    double mx = *std::max_element(t.begin(), t.end());
+    for (int i = 0; i < 4; ++i) row[i] = (float)(t[(seat + i) % 4] / 100.0);
+    row[4] = (float)(deals_after / 20.0);
+    row[5] = (float)((100.0 - mx) / 100.0);
+    row[6 + (deals_after % 4)] = 1.0f;
+    torch::NoGradGuard g;
+    auto probs = torch::softmax(eq.forward({x}).toTensor(), 1);
+    return probs.accessor<float, 2>()[0][0];
+}
+
 // 1 = winner (lowest total); ties share the mean of their ranks.
 static std::array<double, 4> Placements(const std::array<double, 4>& totals) {
     std::array<int, 4> order = {0, 1, 2, 3};
@@ -448,6 +582,10 @@ int main(int argc, char** argv) {
     int bank_seeds = 1, bank_max_states = 0, bank_sample = 1;
     // T0 information audit (docs/information_audit_t0_prereg.md §3.2)
     std::string bank_select = "gated", bank_seed_key = "state";
+    // judge calibration check (docs/judge_calibration_prereg.md)
+    bool judge_calib = false;
+    std::string calib_out = "judge_calib.cal", calib_screen_path;
+    int calib_n6 = 50, calib_n4 = 0;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -499,6 +637,11 @@ int main(int argc, char** argv) {
         else if (a == "--bank-sample") bank_sample = std::stoi(next());
         else if (a == "--bank-select") bank_select = next();
         else if (a == "--bank-seed-key") bank_seed_key = next();
+        else if (a == "--judge-calib") { judge_calib = true; threat_bank = true; }
+        else if (a == "--calib-out") calib_out = next();
+        else if (a == "--calib-screen-model") calib_screen_path = next();
+        else if (a == "--calib-n6") calib_n6 = std::stoi(next());
+        else if (a == "--calib-n4") calib_n4 = std::stoi(next());
         else if (a == "--selftest") selftest = true;
         else if (a == "--cuda") use_cuda = true;
         else if (a == "--bf16") use_bf16 = true;
@@ -548,6 +691,57 @@ int main(int argc, char** argv) {
         ok &= t;
         std::cerr << (ok ? "SELFTEST PASS" : "SELFTEST FAIL") << "\n";
         return ok ? 0 : 1;
+    }
+
+    if (calib_n4 > 0) {
+        // Judge calibration null contract N4: the F2 seats play full deals
+        // exactly as neutral_raw_eval's play_round does (HeartsEnv(seed)
+        // with the bindings' default passing ON, v6 seat at deal i's seat
+        // i % 4, three anchors fed the 238-dim prefix as _LegacySeat does).
+        // Prints one CSV row per deal; judge_calib.py compares it with
+        // Python on the same seed.
+        if (calib_screen_path.empty() || anchor_path.empty()) {
+            std::cerr << "--calib-n4 needs --calib-screen-model and --anchor-model\n";
+            return 2;
+        }
+        if (!use_cuda) {
+            std::cerr << "--calib-n4 uses the guarded CUDA screen seat: pass --cuda\n";
+            return 2;
+        }
+        torch::jit::script::Module amod = torch::jit::load(anchor_path);
+        amod.eval();
+        GuardedNet screen(calib_screen_path, 1e-2f, 1000);
+        RawPolicy anchor(std::move(amod), 238);
+        HeartsEnv env(seed, true);
+        std::ofstream out(out_path);
+        out << "deal,seat,s0,s1,s2,s3\n";
+        std::vector<float> row(882);
+        std::vector<uint8_t> mk(52);
+        for (int i = 0; i < calib_n4; ++i) {
+            int seat = i % 4;
+            env.Reset();
+            bool done = false;
+            while (!done) {
+                int q = env.GetCurrentPlayer();
+                int act;
+                if (q == seat) {
+                    bool mb[52];
+                    CalibRow(env, nullptr, 0, row.data(), mb);
+                    for (int a = 0; a < 52; ++a) mk[a] = mb[a] ? 1 : 0;
+                    act = screen.Choose(row, mk, 1)[0];
+                } else {
+                    act = anchor.ChooseAction(env);
+                }
+                done = env.Step(act).done;
+            }
+            auto sc = env.GetRoundScores();
+            out << i << ',' << seat << ',' << sc[0] << ',' << sc[1] << ',' << sc[2] << ','
+                << sc[3] << '\n';
+        }
+        std::cout << "calib_n4 deals " << calib_n4 << " seed " << seed << " -> " << out_path << "\n";
+        std::cout << "guard " << screen.Report("screen") << "\n";
+        if (screen.Breached()) { std::cerr << "GUARD BREACH\n"; return 3; }
+        return 0;
     }
 
 
@@ -1119,12 +1313,67 @@ int main(int argc, char** argv) {
         jcfg.shooter_mode.clear();
         jcfg.probe_log.clear();
 
-        std::ofstream rec(bank_out, std::ios::binary);
-        if (!rec) { std::cerr << "cannot open " << bank_out << "\n"; return 1; }
+        // Judge calibration check (docs/judge_calibration_prereg.md §3, §8):
+        // --judge-calib replays the same matches with the same selection
+        // rule but JUDGES NOTHING. At each picked decision every legal card
+        // is forced on the TRUE deal and the deal is finished in three
+        // worlds: F1 (the judge's own rollout policy + equity scoring, via
+        // SearchPlayer with true_hands), F2 (the screen: v6.2 at the seat,
+        // v3-m7 anchors elsewhere, zero match context) and F0 (the actual
+        // table, the diagnostic trace on all seats). Records are written
+        // when the deal ends, carrying its actual round scores (N3).
+        // Record (little-endian, 4684 bytes; header "CAL1" u16 ver u16 size
+        // u32 base_seed, bytes 12/13/16 as the tbk header):
+        //   u32 decision_id | u32 state_id | u16 match | u8 deal | u8 seat
+        //   u8 gate_lo | u8 gate_hi | u8 n6 (0 untested, 1 pass, 2 FAIL)
+        //   u8 pad | u16 n_legal | i16 act_champ | i16 act_arma | i16 act_b1
+        //   i16 act_ens | u16 pad | f32 pmax | f32 totals[4] | f32 actual[4]
+        //   f32 obs[882] | u8 mask[52] | f32 E1[52] | f32 P1[52] | f32 P2[52]
+        //   f32 E0[52] | f32 P0[52]   (NaN for illegal cards)
+        struct CalRec {
+            uint32_t did = 0, sid = 0;
+            uint16_t match = 0, n_legal = 0;
+            uint8_t deal = 0, seat = 0, glo = 0, ghi = 0, n6 = 0;
+            int16_t ac = 0, aa = 0, ab = 0, ae = 0;
+            float pmax = 0, totals[4] = {}, actual[4] = {}, obs[882] = {};
+            uint8_t mask[52] = {};
+            float E1[52], P1[52], P2[52], E0[52], P0[52];
+        };
+        std::unique_ptr<GuardedNet> cal_screen, cal_diag;
+        std::unique_ptr<RawPolicy> cal_anchor;
+        std::vector<CalRec> cal_pending;
+        int cal_n6_done = 0, cal_n6_fail = 0;
+        if (judge_calib) {
+            if (calib_screen_path.empty() || anchor_path.empty()) {
+                std::cerr << "--judge-calib needs --calib-screen-model and --anchor-model\n";
+                return 2;
+            }
+            if (!use_cuda || !sel_all) {
+                std::cerr << "--judge-calib needs --cuda and --bank-select all\n";
+                return 2;
+            }
+            torch::jit::script::Module smod = torch::jit::load(calib_screen_path);
+            smod.eval();
+            if (ProbeObsDim(smod) != 882) {
+                std::cerr << "--calib-screen-model must be an 882 trace\n";
+                return 2;
+            }
+            torch::jit::script::Module amod = torch::jit::load(anchor_path);
+            amod.eval();
+            cal_screen = std::make_unique<GuardedNet>(calib_screen_path, 1e-2f, 1000);
+            cal_diag = std::make_unique<GuardedNet>(opp_path, 1e-2f, 1000);
+            cal_anchor = std::make_unique<RawPolicy>(std::move(amod), 238);
+            std::cerr << "judge_calib: allowTF32CuBLAS " << at::globalContext().allowTF32CuBLAS()
+                      << "\n";
+        }
+
+        const std::string rec_path = judge_calib ? calib_out : bank_out;
+        std::ofstream rec(rec_path, std::ios::binary);
+        if (!rec) { std::cerr << "cannot open " << rec_path << "\n"; return 1; }
         {
             char hdr[32] = {};
-            std::memcpy(hdr, "TBK1", 4);
-            uint16_t ver = 1, rsz = 4048;
+            std::memcpy(hdr, judge_calib ? "CAL1" : "TBK1", 4);
+            uint16_t ver = 1, rsz = judge_calib ? 4684 : 4048;
             std::memcpy(hdr + 4, &ver, 2);
             std::memcpy(hdr + 6, &rsz, 2);
             uint32_t bs = seed;
@@ -1165,7 +1414,32 @@ int main(int argc, char** argv) {
                 while (!done) {
                     int p = env.GetCurrentPlayer();
                     int action;
-                    if (p == att_seat) {
+                    // --judge-calib speed-up: a decision that will not be
+                    // picked is played through the guarded CUDA diag (same
+                    // argmax as the CPU path, by the guard); picked decisions
+                    // take the unchanged CPU path below, so their records
+                    // (aux, pmax, obs) stay bitwise Part A's (N2). Eligibility
+                    // and the pick hash need no forward pass.
+                    bool fast = false;
+                    if (judge_calib && p != att_seat) {
+                        auto lr0 = env.GetLegalActions();
+                        int nl0 = 0;
+                        for (int i = 0; i < 13; ++i) nl0 += (lr0[i] != -1) ? 1 : 0;
+                        const bool el0 = !env.IsPassing() && nl0 > 1;
+                        if (!(el0 && audit_pick(decision_id))) {
+                            fast = true;
+                            std::vector<float> row(882);
+                            std::vector<uint8_t> mk(52);
+                            bool mb[52];
+                            CalibRow(env, &totals, deals, row.data(), mb);
+                            for (int a = 0; a < 52; ++a) mk[a] = mb[a] ? 1 : 0;
+                            action = cal_diag->Choose(row, mk, 1)[0];
+                            if (el0) ++decision_id;
+                        }
+                    }
+                    if (fast) {
+                        // played above
+                    } else if (p == att_seat) {
                         action = clone->ChooseAction(env, totals, deals);
                     } else {
                         float aux[6];
@@ -1184,6 +1458,105 @@ int main(int argc, char** argv) {
                             : (fires && gated_seen % (unsigned)std::max(1, bank_sample) == 0);
                         if (picked) {
                             if (bank_max_states <= 0 || judged_states < bank_max_states) {
+                              if (judge_calib) {
+                                CalRec cr;
+                                cr.did = did; cr.sid = state_id; cr.match = (uint16_t)mi;
+                                cr.deal = (uint8_t)deals; cr.seat = (uint8_t)p;
+                                cr.glo = aux[0] > 0.5f; cr.ghi = aux[1] > 0.5f;
+                                cr.n_legal = (uint16_t)n_legal;
+                                cr.ac = (int16_t)aux[2]; cr.aa = (int16_t)aux[3];
+                                cr.ab = (int16_t)aux[4]; cr.ae = (int16_t)action;
+                                cr.pmax = aux[5];
+                                for (int i = 0; i < 4; ++i) cr.totals[i] = (float)totals[i];
+                                std::copy(obs_row, obs_row + 882, cr.obs);
+                                for (int i = 0; i < 52; ++i) {
+                                    cr.mask[i] = mask_row[i] ? 1 : 0;
+                                    cr.E1[i] = cr.P1[i] = cr.P2[i] = cr.E0[i] = cr.P0[i] = std::nanf("");
+                                }
+                                // F1: the judge's own rollout + scoring on the true hands
+                                SearchPlayer::Config fcfg = jcfg;
+                                fcfg.determinizations = 1;
+                                fcfg.true_hands = true;
+                                fcfg.k_endgame = 0;
+                                SearchPlayer f1(backend, sdim, fcfg);
+                                f1.SetMatchContext(totals, deals);
+                                f1.ChooseAction(env);
+                                const auto& st = f1.LastStats();
+                                if (!st.valid || st.pts.size() != st.actions.size()) {
+                                    std::cerr << "F1: no stats at decision " << did << "\n";
+                                    return 1;
+                                }
+                                for (size_t ai = 0; ai < st.actions.size(); ++ai) {
+                                    cr.E1[st.actions[ai]] = st.mean[ai];
+                                    cr.P1[st.actions[ai]] = st.pts[ai];
+                                }
+                                if (cal_n6_done < calib_n6) {
+                                    bool ok6 = f1.TrueHandsConsistent(env);
+                                    cr.n6 = ok6 ? 1 : 2;
+                                    if (!ok6) ++cal_n6_fail;
+                                    ++cal_n6_done;
+                                }
+                                // F0 (actual table) and F2 (the screen's field):
+                                // every legal card's two play-outs run in
+                                // lockstep; diag and screen decisions are
+                                // batched through the guarded CUDA nets,
+                                // anchor decisions are CPU single-row.
+                                struct Ro { HeartsEnv e; int card; int world; bool done; };
+                                std::vector<Ro> ro;
+                                for (int a = 0; a < 52; ++a) {
+                                    if (!mask_row[a]) continue;
+                                    for (int w : {0, 2}) {
+                                        Ro x{env.Clone(), a, w, false};
+                                        x.done = x.e.Step(a).done;
+                                        ro.push_back(std::move(x));
+                                    }
+                                }
+                                std::vector<float> rows;
+                                std::vector<uint8_t> mks;
+                                while (true) {
+                                    std::vector<size_t> bd, bs;
+                                    bool any = false;
+                                    for (size_t j = 0; j < ro.size(); ++j) {
+                                        if (ro[j].done) continue;
+                                        any = true;
+                                        if (ro[j].world == 0) bd.push_back(j);
+                                        else if (ro[j].e.GetCurrentPlayer() == p) bs.push_back(j);
+                                    }
+                                    if (!any) break;
+                                    std::vector<int> act(ro.size(), -1);
+                                    for (int pass = 0; pass < 2; ++pass) {
+                                        const auto& ids = pass == 0 ? bd : bs;
+                                        if (ids.empty()) continue;
+                                        rows.assign(ids.size() * 882, 0.0f);
+                                        mks.assign(ids.size() * 52, 0);
+                                        for (size_t k = 0; k < ids.size(); ++k) {
+                                            bool mb[52];
+                                            CalibRow(ro[ids[k]].e, pass == 0 ? &totals : nullptr, deals,
+                                                     rows.data() + k * 882, mb);
+                                            for (int a = 0; a < 52; ++a) mks[k * 52 + a] = mb[a] ? 1 : 0;
+                                        }
+                                        auto got = (pass == 0 ? cal_diag : cal_screen)
+                                                       ->Choose(rows, mks, (int)ids.size());
+                                        for (size_t k = 0; k < ids.size(); ++k) act[ids[k]] = got[k];
+                                    }
+                                    for (size_t j = 0; j < ro.size(); ++j) {
+                                        if (ro[j].done) continue;
+                                        if (act[j] < 0) act[j] = cal_anchor->ChooseAction(ro[j].e);
+                                        ro[j].done = ro[j].e.Step(act[j]).done;
+                                    }
+                                }
+                                for (const auto& x : ro) {
+                                    auto sc = x.e.GetRoundScores();
+                                    if (x.world == 0) {
+                                        cr.P0[x.card] = (float)sc[p];
+                                        cr.E0[x.card] = (float)CalibEquity(*cfg.equity_model, totals,
+                                                                           deals, sc, p);
+                                    } else {
+                                        cr.P2[x.card] = (float)sc[p];
+                                    }
+                                }
+                                cal_pending.push_back(cr);
+                              } else {
                                 for (size_t ki = 0; ki < klist.size(); ++ki) {
                                     for (int s = 0; s < bank_seeds; ++s) {
                                         jcfg.determinizations = klist[ki];
@@ -1226,6 +1599,7 @@ int main(int argc, char** argv) {
                                     }
                                 }
                                 rec.flush();
+                              }
                                 ++judged_states;
                                 ++state_id;
                                 if (judged_states % 10 == 0) {
@@ -1242,6 +1616,23 @@ int main(int argc, char** argv) {
                     done = env.Step(action).done;
                 }
                 auto rs = env.GetRoundScores();
+                if (judge_calib) {
+                    for (auto& cr : cal_pending) {
+                        for (int i = 0; i < 4; ++i) cr.actual[i] = (float)rs[i];
+                        uint8_t pad = 0;
+                        uint16_t pad2 = 0;
+                        put(&cr.did, 4); put(&cr.sid, 4); put(&cr.match, 2);
+                        put(&cr.deal, 1); put(&cr.seat, 1); put(&cr.glo, 1); put(&cr.ghi, 1);
+                        put(&cr.n6, 1); put(&pad, 1); put(&cr.n_legal, 2);
+                        put(&cr.ac, 2); put(&cr.aa, 2); put(&cr.ab, 2); put(&cr.ae, 2);
+                        put(&pad2, 2); put(&cr.pmax, 4); put(cr.totals, 16); put(cr.actual, 16);
+                        put(cr.obs, 882 * 4); put(cr.mask, 52);
+                        put(cr.E1, 208); put(cr.P1, 208); put(cr.P2, 208); put(cr.E0, 208);
+                        put(cr.P0, 208);
+                    }
+                    cal_pending.clear();
+                    rec.flush();
+                }
                 for (int i = 0; i < 4; ++i) totals[i] += rs[i];
                 ++deals;
                 if (deals >= 60 || *std::max_element(totals.begin(), totals.end()) >= 100.0) break;
@@ -1250,6 +1641,17 @@ int main(int argc, char** argv) {
                       << judged_states << " states\n";
         }
         rec.close();
+        if (judge_calib) {
+            std::cout << "judge_calib states " << judged_states << " n6_tested " << cal_n6_done
+                      << " n6_fail " << cal_n6_fail << " eligible_decisions " << decision_id
+                      << "\nguard " << cal_diag->Report("diag") << "\nguard "
+                      << cal_screen->Report("screen") << "\nresults " << calib_out << "\n";
+            if (cal_diag->Breached() || cal_screen->Breached()) {
+                std::cerr << "GUARD BREACH\n";
+                return 3;
+            }
+            return 0;
+        }
         std::cout << "threat_bank judged_states " << judged_states << " gated_seen " << gated_seen
                   << " records " << (judged_states * (int)klist.size() * bank_seeds) << "\n";
         if (sel_all || key_decision)

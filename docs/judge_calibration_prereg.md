@@ -217,3 +217,111 @@ and T3 (Holm), readings R-A to R-E, the secondary readouts, and null
 contracts N1–N7. No mode was given at signature; each launch takes the
 user's mode at preflight. The freeze record follows as §12, before any
 outcome is read.
+
+## 12. Freeze record (2026-12-14 01:38 PST, before any gain is read)
+- **Code:**
+  - SearchPlayer.hpp 1efba6f3: adds `Config::true_hands` (off by
+    default), `ActionStats::pts`, `TrueHands()` and
+    `TrueHandsConsistent()`.
+  - search_eval.cpp 360888ee: adds `--judge-calib` and `--calib-n4`, the
+    `GuardedNet` exact-argmax guard and the `CalibRow` input builder.
+  - Binary build/Release/SearchEval_25bbf0e6.exe.
+  - judge_calib.py 33db064b; scripts/judge_calib_run.py 1ec254a3.
+- **Nets:**
+  - diag 6971d311, search 3a2abd36, equity efdfee07;
+  - v6.2 trace 228c8f35 (eager d6990fa1 on the Python side of N4);
+  - anchor 2e1f46e2, fed the 238-wide prefix as neutral_raw_eval does.
+  - T0's binary 21de1c85 is kept as build/Release/SearchEval_21de1c85.exe.
+- **Speed-up, an implementation change made before any gain was read:**
+  - **Why.** The first build, 35cd69de, took 16 s per state, about 28 h
+    for the 48 units at 2-wide. Its single-row CPU forwards of the
+    3-net ensembles took about 98 ms each. CPU batching was no faster
+    and not bitwise.
+  - **What runs where.** The F0 and F2 play-outs now run every legal
+    card in lockstep, with diag and v6.2 forwards batched on CUDA. The
+    replay's non-picked decisions also use CUDA. Picked decisions keep
+    the original CPU path, so their records stay Part A's bitwise (N2).
+    Anchor decisions stay CPU single-row.
+  - **Exact-argmax guard.**
+    - A CUDA row whose top-2 legal-logit gap is below 1e-3 is
+      recomputed on the CPU single-row path, and that argmax is used.
+    - Measured |CUDA − CPU| legal-logit error is at most 2.5e-5 (Python,
+      240 Part A states). The guard's threshold is 40× that error, so
+      every decision equals the CPU reference.
+    - Each process also verifies its first 300 rows per net on the CPU.
+      It exits with an error if the maximum difference exceeds 1e-4 or
+      any argmax disagrees.
+    - allowTF32CuBLAS is logged by each unit, and the guard covers it
+      either way.
+  - **F1 is unchanged.** It is the judge's own SearchPlayer on its
+    backend, with K = 1 and the true hands.
+  - The progress line's "gated seen" counter is no longer incremented
+    on the fast path. It only feeds stderr progress lines and never
+    affects selection or any record.
+  - The 35cd69de outputs are set aside, unused, in
+    equity_data/judge_calib/old_35cd69de/.
+- **Correction to N4's wording:** neutral_raw_eval plays with passing ON
+  (the bindings' default), not "passing off" as §8 says. N4 matched the
+  screen as it actually runs, which is the contract's stated intent ("as
+  neutral_raw_eval").
+- **Null contracts** (equity_data/judge_calib/nulls.json 906e2ee6), all
+  PASS:
+  - **N1:** the 25bbf0e6 `--threat-bank` run reproduces Part A u000's
+    first 30 states (60 records, 242,912 bytes) bitwise. It also passed
+    on 35cd69de.
+  - **N2, N3, N6** on probe unit u000 (268 states, 4,314 eligible
+    decisions, as in Part A):
+    - every record field is bitwise Part A's;
+    - F0's played card reproduces the actual deal score on all 268
+      states;
+    - N6: 50 of 50 true-hands consistency checks pass.
+
+    The run re-checks N2, N3 and N6 on all 48 units before any readout.
+  - **N4:** C++ guarded F2 seats vs Python neutral_raw_eval seats on 200
+    deals, seed 5,570,000. 0 deal mismatches; C++ file 7beba6f0. The
+    seed was unused in the repo before this (audited). The C++ guard
+    sent 1 of 3,050 rows to the CPU; verified max diff 1.9e-5.
+  - **N5:** the recomputed champ/a/b/c actions hash to 9349ea42…,
+    equal to the carrier check's.
+  - **N7:** realized outcomes differ across legal cards on 60.1% (E1),
+    58.6% (P1) and 57.8% (P2) of u000's states. That share is the only
+    outcome quantity read.
+- **Pace probe:** unit u000, mode "low priority", **168 s**. Guard: diag
+  46,269 rows with 20 CPU fallbacks, screen 9,479 rows with 6, verified
+  max diff 2.1e-5 and 2.3e-5, 0 argmax mismatches. **Quote for the
+  remaining 47 units at 2-wide: about 70 min** (47 × 168 s / 2, plus
+  preflights).
+- u000.cal (59ad68fd) is the probe's output and counts as unit 0 of the
+  run. Bootstrap seed 20261215 was unused before this (audited).
+
+## 13. Amendment (2026-12-14, before any gain is read; this stage's one pre-unblinding amendment)
+- **Trigger.** The first full run (binary 25bbf0e6) halted at unit u036
+  under §12's breach rule. That unit's first 300 diag rows showed a
+  maximum |CUDA − CPU| legal-logit difference of 2.47e-4, above the 1e-4
+  limit. There were 0 argmax mismatches. Every other finished unit stayed
+  at or below 3.5e-5.
+  - §12's safety argument assumed an error of at most 2.5e-5. u036 showed
+    an error 10× larger, so that argument no longer covers the rows that
+    were not verified.
+  - Nothing realized was read. The only quantities looked at were the
+    guard counters in the unit logs.
+- **Change.** Only the guard's three constants change (search_eval.cpp
+  e624a04d; binary build/Release/SearchEval_669a2483.exe;
+  SearchPlayer.hpp unchanged at 1efba6f3):
+  - fallback threshold 1e-3 → **1e-2**, 40× the worst error now seen,
+    the margin §12 intended;
+  - breach limit on verified max |diff| 1e-4 → **1e-3**, with 0 argmax
+    mismatches still required;
+  - verified rows per net per process 300 → **1,000**.
+- **Rerun.** The null contracts (N1, N4, and the probe for N2, N3, N6,
+  N7) and all 48 units are rerun on 669a2483, at full speed (the user's
+  mode), at most 2 wide.
+  - The 25bbf0e6 outputs are set aside, unused, in
+    equity_data/judge_calib/old_25bbf0e6/. They comprise u000–u035 and
+    the unrenamed u036 and u037 .tmp files.
+  - Only the amended run is analysed.
+- **Exactness check against the first run.** After the rerun, each of
+  the 37 units the first run completed (u000–u035, u037) is compared
+  byte for byte with its rerun. Identical files show the first run was
+  exact too. Any difference is recorded, and the amended run still
+  stands.

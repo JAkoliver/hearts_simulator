@@ -1861,3 +1861,31 @@ already the router) **2,186 s and 2,179 s**; LB (adds an arm b forward
 on leads) **2,345 s and 2,802 s**. LB's first unit ran ~7% slower than LA's; the second
 another 19% slower, cause not checked. Quote was "about 2–3 h, plus
 about 10 min of probes". Results: docs/lead_routing_r14_results.md.
+
+## 2026-12-14: Judge calibration check — calib units
+SearchEval `--judge-calib`, RTX 4090, desktop in use, at most 2 units at
+once. One unit = one T0 Part A unit replayed (8 matches, about 210–270
+judged states). At each judged state, every legal card is played out in
+three worlds.
+- **First build, 35cd69de** (single-row CPU forwards, about 98 ms per
+  3-net ensemble forward): probe **16 s per state**, about 28 h for 48
+  units. Abandoned before the run.
+- **25bbf0e6** (CUDA-batched play-outs; guard threshold 1e-3, 300
+  verified rows), mode "low priority":
+  - probe u000 **168 s**;
+  - 35 units completed with a DONE line, **168–248 s, mean 209 s**;
+  - u001–u036 took 66 min (01:37–02:43), then the run halted at u036 on
+    the guard.
+- **669a2483** (amended guard: threshold 1e-2, 1,000 verified rows),
+  mode "full speed":
+  - N1 **141 s**; N4 C++ **86 s**; probe u000 **257 s**; Python null
+    contracts **195 s** (N4 Python side 194 s);
+  - 47 units **2 h 20 m** (02:59:24–05:19:28), **292–408 s, mean 351 s**
+    per unit;
+  - registered readout **10 s**.
+
+The amended guard's 1,000 CPU-verified rows per net per unit, plus more
+CPU fallbacks, made units about 1.7× slower than the first speed-up run
+had been, even at full speed. The quote was about 85 min plus about 10
+min of nulls; it came in at about 2.5 h. Results:
+docs/judge_calibration_results.md.
