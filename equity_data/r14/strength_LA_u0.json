@@ -1,0 +1,10 @@
+{
+ "cand": "equity_data/r14/r14_LA_ensemble.pth",
+ "base": "equity_data/exploiter_r11/r11_E50_ensemble.pth",
+ "deals": 5000,
+ "seed": 1300000000,
+ "shards": 10,
+ "mean": 0.0412,
+ "se": 0.0690528360810341,
+ "p": 0.724614138788255
+}

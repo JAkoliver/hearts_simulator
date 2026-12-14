@@ -1,0 +1,12 @@
+contract 1 rows 4096: passing 630, gated 457, lead 819, routed (non-gated lead) 806
+  LA (moonhead2lead:0.1:0.17:a): == v6.2 off the routed rows True; == lead net on routed rows True; lead rule disabled == v6.2 True; argmax differs from v6.2 on 281 rows (non-vacuous True)
+  LA contract 4 champion: tensor-equal to 8a89da90 True (91 tensors)
+  LA contract 4 router: tensor-equal to a9653255 True (120 tensors)
+  LA contract 4 specialist: tensor-equal to 50492c6d True (120 tensors)
+  LB (moonhead2lead:0.1:0.17:b): == v6.2 off the routed rows True; == lead net on routed rows True; lead rule disabled == v6.2 True; argmax differs from v6.2 on 286 rows (non-vacuous True)
+  LB contract 4 champion: tensor-equal to 8a89da90 True (91 tensors)
+  LB contract 4 router: tensor-equal to a9653255 True (120 tensors)
+  LB contract 4 specialist: tensor-equal to 50492c6d True (120 tensors)
+  LB contract 4 lead: tensor-equal to 8b1d1551 True (96 tensors)
+contract 2: D 10234, rule fires 2760, equals T0 LEAD state by state True; holdout passing records 12282, rule fires on 0 -> PASS
+NULL CONTRACTS 1,2,4 PASS

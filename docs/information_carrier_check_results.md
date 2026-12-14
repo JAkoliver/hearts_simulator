@@ -14,6 +14,14 @@ champion's judged loss at leads and a fifth at Q♠-in-hand. Read them
 with the confounds below, above all the architecture difference
 between b and c.
 
+> **Follow-up (2026-12-13, league r14):** the routing trial this result
+> pointed to failed in match play. v6.2 with ordinary leads routed to
+> arm b scored +0.188 points per deal *worse* than v6.2 (z +3.72,
+> n = 10,000 neutral raw deals), and routing to arm a scored +0.054
+> (z +1.10). The judge's lead preference did not carry into deal points.
+> Treat this judge's single-decision rankings as unvalidated for match
+> strength. See docs/lead_routing_r14_results.md.
+
 ## The numbers
 Equity per decision; Q̄ = mean of the two judge seeds; SEs clustered by
 match (384 clusters). Δ_x = Q̄(student's card) − Q̄(champion's card);

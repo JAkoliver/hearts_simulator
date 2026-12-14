@@ -1,0 +1,14 @@
+2026-12-13 15:22:05 START vecprobe_shooter_sel_v2
+2026-12-13 15:25:22 DONE vecprobe_shooter_sel_v2 197s
+2026-12-13 15:25:25 START vecprobe_shooter_sel_v1
+2026-12-13 15:28:47 DONE vecprobe_shooter_sel_v1 202s
+2026-12-13 15:28:50 START strength_LA_u0
+2026-12-13 16:05:16 DONE strength_LA_u0 2186s
+2026-12-13 16:05:20 START strength_LA_u1
+2026-12-13 16:41:39 DONE strength_LA_u1 2179s
+2026-12-13 16:41:42 START strength_LB_u0
+2026-12-13 17:20:47 DONE strength_LB_u0 2345s
+2026-12-13 17:20:51 START strength_LB_u1
+2026-12-13 18:07:33 DONE strength_LB_u1 2802s
+2026-12-13 18:07:33 SCREEN {"rows": {"LA": {"n": 10000, "delta_per_deal": 0.0535, "se": 0.04861769372372882, "z": 1.1004224162506555, "shooter_sel_v2.pth": {"delta_moons": 0.021, "se": 0.02211443076473026}, "shooter_sel_v1.pth": {"delta_moons": 0.009, "se": 0.021849402655367868}, "S": false, "D": true, "eligible": false}, "LB": {"n": 10000, "delta_per_deal": 0.1882, "se": 0.05061258973243656, "z": 3.718442407213684, "shooter_sel_v2.pth": {"delta_moons": 0.004, "se": 0.0226383854657636}, "shooter_sel_v1.pth": {"delta_moons": 0.041, "se": 0.022711997596751257}, "S": false, "D": true, "eligible": false}}, "paired_LB_minus_LA": {"LB_minus_LA": 0.1347, "se": 0.049013833012555325, "z": 2.748203756386394, "LB_beats_LA": false}, "eligible": [], "selected": null, "bars": {"S_z": -1.645, "D_moons": 0.1}, "comparator": "equity_data/exploiter_r11/r11_E50_ensemble.pth", "probe_seed": 760000000, "unit_seeds": [1300000000, 1400000000]}
+2026-12-13 18:07:33 STAGE1_DONE selected=None

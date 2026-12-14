@@ -1,0 +1,18 @@
+E:\hearts_simulator\hearts_net.py:656: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if observation.shape[-1] != self.OBS_DIM:
+E:\hearts_simulator\hearts_net.py:274: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if observation.shape[-1] >= self.MATCH_CTX_START + self.MATCH_CTX_DIM:
+E:\hearts_simulator\hearts_net.py:396: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if observation.shape[-1] != self.OBS_DIM:
+candidate LA: gate moonhead2lead:0.1:0.17:a
+  equity_data/r14\r14_LA_ensemble.pth  (fc04eddc)
+  equity_data/r14\r14_LA_ensemble_882.pt (211daf92) - contract 3: trace==eager on 512 rows, rejects 556
+E:\hearts_simulator\hearts_net.py:656: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if observation.shape[-1] != self.OBS_DIM:
+E:\hearts_simulator\hearts_net.py:274: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if observation.shape[-1] >= self.MATCH_CTX_START + self.MATCH_CTX_DIM:
+E:\hearts_simulator\hearts_net.py:396: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if observation.shape[-1] != self.OBS_DIM:
+candidate LB: gate moonhead2lead:0.1:0.17:b
+  equity_data/r14\r14_LB_ensemble.pth  (a10fbb2d)
+  equity_data/r14\r14_LB_ensemble_882.pt (1c7f4ce7) - contract 3: trace==eager on 512 rows, rejects 556

@@ -1849,3 +1849,15 @@ about 1 s each; v6-bank holdout scan 2.8 s plus scoring 80,220 records
 3.3–3.8 s per arm. Registered run **2.7 s** (float + u8 forwards of b
 and c, Δ/I, Holm, 2,000-resample cluster bootstrap). Quote was "under
 1 minute". Results: docs/information_carrier_check_results.md.
+
+## 2026-12-13: League r14 lead routing — Stage 1 screen
+scripts/r14_stage1.py (499d0461), mode "low priority" (BelowNormal, no
+pacing), 8 workers, desktop in use, no other research processes. **Whole
+screen 2 h 45 m** (15:22:05–18:07:33). Clone probes (vec harness, 1,000
+matches each, LA + LB + base v6.2): **197 s** vs sel v2, **202 s** vs
+sel v1. Neutral raw strength, 5,000 deals per unit (10 shards × 500,
+candidate + base + 3 anchors): LA (same 3 nets as v6.2; arm a is
+already the router) **2,186 s and 2,179 s**; LB (adds an arm b forward
+on leads) **2,345 s and 2,802 s**. LB's first unit ran ~7% slower than LA's; the second
+another 19% slower, cause not checked. Quote was "about 2–3 h, plus
+about 10 min of probes". Results: docs/lead_routing_r14_results.md.

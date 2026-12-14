@@ -1,0 +1,35 @@
+{
+ "base": "equity_data/exploiter_r11/r11_E50_ensemble.pth",
+ "attacker": "shooter_sel_v1.pth",
+ "matches": 1000,
+ "seed0": 760000000,
+ "harness": "vec",
+ "results": {
+  "r14_LA_ensemble.pth": {
+   "n": 1000,
+   "cand_moons_per_match": 0.473,
+   "base_moons_per_match": 0.464,
+   "delta": 0.009,
+   "se": 0.021849402655367868,
+   "p_one_sided": 0.6597533331313098,
+   "ci95": [
+    -0.03387598873162765,
+    0.05187598873162765
+   ],
+   "ddef_place": 0.008
+  },
+  "r14_LB_ensemble.pth": {
+   "n": 1000,
+   "cand_moons_per_match": 0.505,
+   "base_moons_per_match": 0.464,
+   "delta": 0.041,
+   "se": 0.022711997596751257,
+   "p_one_sided": 0.9643288553989983,
+   "ci95": [
+    -0.003568694549268253,
+    0.08556869454926826
+   ],
+   "ddef_place": 0.00866666666666667
+  }
+ }
+}

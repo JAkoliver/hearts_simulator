@@ -245,3 +245,56 @@ with eligibility S and D, the superiority match gate, the defense NI
 on the 512 existing v6.2 rows (UB95 ≤ +0.15) and the guard. No mode
 was given at signature; each launch takes the user's mode at preflight.
 Freeze record follows as §10 before any outcome is measured.
+
+## 10. Freeze record (2026-12-13 15:22 PST, before any outcome is read)
+- **Code:** hearts_net.py 0ad5f6ec. It adds gate kind
+  `moonhead2lead:T_lo:T_hi:src`, a `lead` net slot (`lead_sd` in
+  save_hybrid / net_from_checkpoint) and `HeartsHybrid.lead_rule`.
+  Existing gate kinds are untouched.
+
+  Other code: assemble_r14_candidate.py ab81d670; scripts/r14_stage1.py
+  499d0461 (accepts mode "low priority" = BelowNormal, no pacing);
+  neutral_raw_eval.py d8b65c9b; orchestrator.py 26df3065;
+  defense_probe_vec.py 69e07543; match_eval.py c0b264aa.
+
+  Attackers: shooter_sel_v2 0c0a26b1, shooter_sel_v1 f5707496.
+- **Candidates:**
+
+  | candidate | checkpoint | trace | gate |
+  |---|---|---|---|
+  | LA | equity_data/r14/r14_LA_ensemble.pth fc04eddc | 211daf92 | `moonhead2lead:0.1:0.17:a` |
+  | LB | r14_LB_ensemble.pth a10fbb2d | 1c7f4ce7 | `moonhead2lead:0.1:0.17:b` |
+
+  Comparator: v6.2 d6990fa1 (equity_data/exploiter_r11/
+  r11_E50_ensemble.pth).
+- **Null contracts** (equity_data/r14/validate.log, assemble.log), all
+  PASS:
+  1. On the first 4,096 holdout rows (630 passing, 457 gated, 819
+     leads, 806 routed), for both LA and LB:
+     - the candidate is bitwise equal to v6.2 off the routed rows;
+     - it is bitwise equal to the lead net (arm a's forward for LA,
+       arm b's for LB) on the routed rows;
+     - with the lead rule disabled it is bitwise equal to v6.2
+       everywhere;
+     - its argmax differs from v6.2's on 281 rows (LA) and 286 rows
+       (LB), so the check is non-vacuous.
+  2. The lead rule fires on 2,760 of Part A's 10,234 D states, equal
+     to T0's LEAD state by state. It fires on 0 of 12,282 holdout
+     passing records.
+  3. Trace ≡ eager on 512 rows; both traces reject 556-dim input.
+  4. Components are tensor-equal to their sources: champion 8a89da90
+     (91 tensors), router a9653255 (120), specialist 50492c6d (120);
+     for LB also lead 8b1d1551 (96). LA has no lead slot.
+  5. Gate fires, Python side, for the screen: on throwaway seed
+     5,560,000 (200 deals, 4 shards), LA's per-deal diffs vs v6.2 are
+     non-zero on 74 of 200 deals. The C++-side gate-fires check runs
+     before §5.2, as registered.
+  6. Strength A/A: the same run twice gives identical per-deal diffs.
+     Its mean was not read.
+- **Seed audit:** no prior use in docs/, scripts/, root *.py, cloud/ or
+  equity_data/verdicts/ of 1,300,000,000 + w·1e6, 1,400,000,000 + w·1e6
+  or 5,560,000. The 760,000,000 probe block is reused deliberately, as
+  in r11/r12′.
+- **Screen run:** scripts/r14_stage1.py, mode "low priority", 8 workers,
+  10 shards × 500 deals per 5,000-deal unit. Verdict:
+  equity_data/verdicts/r14_stage1_screen.json.

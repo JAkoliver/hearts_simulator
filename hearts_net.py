@@ -555,9 +555,13 @@ class HeartsHybrid(nn.Module):
     OBS_DIM = 882
     _PEN = None
 
-    def __init__(self, champion, specialist, gate='threat', router=None, router2=None):
+    def __init__(self, champion, specialist, gate='threat', router=None, router2=None,
+                 lead=None):
         super().__init__()
         self.champion = champion
+        # optional LEAD net for the 'moonhead2lead' gate (league r14): plays
+        # ordinary (non-gated) leads when the gate's src is 'b'
+        self.lead = lead
         self.specialist = specialist
         # optional separate ROUTER net for 'moonhead' gates (decouples the
         # detector from the specialist: e.g. arm b's moon head routing r1-t3);
@@ -598,6 +602,18 @@ class HeartsHybrid(nn.Module):
             p = torch.sigmoid(moon_logits[:, 1:]).max(dim=1).values
             q = torch.sigmoid(self.router2(observation)).squeeze(1)
             return (p > t_lo) & alive[:, 1:].any(dim=1) & (q > theta)
+        if kind == 'moonhead2lead':
+            # reference mask = "some net other than the champion plays":
+            # the two-tier moon router's tier-1 mask OR an ordinary lead
+            # (play phase, empty trick). NOT conjoined with moon-alive - a
+            # champion short-circuit keyed on moon-alive must not skip it.
+            t_lo = float(arg.split(':')[0])
+            _, _, _, moon_logits, _ = self.router.forward_aux(
+                observation, torch.ones(observation.shape[0], 52, dtype=torch.bool,
+                                        device=observation.device))
+            p = torch.sigmoid(moon_logits[:, 1:])
+            g_lo = (p.max(dim=1).values > t_lo) & alive[:, 1:].any(dim=1)
+            return g_lo | self.lead_rule(observation)
         if kind == 'moonhead2':
             # reference mask for the two-tier router = "some specialist plays"
             # (tier 1 fires at T_lo; tier 2 is a subset of it). Mirrors the
@@ -625,6 +641,13 @@ class HeartsHybrid(nn.Module):
             return threat & (gap < d)
         raise ValueError(f'unknown gate {self.gate}')
 
+    @staticmethod
+    def lead_rule(observation):
+        """Ordinary lead (league r14 prereg §2): play phase (obs 185 = 0)
+        and nobody has played to the trick (obs 160 = 1). Passing states
+        also carry obs 160 = 1, hence the play-phase conjunct."""
+        return (observation[:, 160] > 0.5) & (observation[:, 185] < 0.5)
+
     def forward(self, observation, legal_actions_mask):
         if observation.dim() == 1:
             observation = observation.unsqueeze(0)
@@ -649,6 +672,37 @@ class HeartsHybrid(nn.Module):
             sdim = 882 if getattr(self.specialist, 'obs_dim', 556) == 882 else 556
             ls, vs = self.specialist(observation[:, :sdim], legal_actions_mask)
             return torch.where(g, ls, lc), torch.where(g, vs, vc)
+        if kind == 'moonhead2lead':
+            # LEAD ROUTING (league r14 prereg §2): 'moonhead2lead:T_lo:T_hi:src'.
+            # Exactly moonhead2:T_lo:T_hi on states where the moon router
+            # fires; where it does not, an ordinary lead goes to the lead net
+            # (src 'a' = the router net arm a, whose logits this forward
+            # already has; src 'b' = self.lead), everything else to the
+            # champion.
+            if self.router is None:
+                raise ValueError('moonhead2lead requires a router net')
+            t_lo_s, t_hi_s, src = arg.split(':')
+            t_lo, t_hi = float(t_lo_s), float(t_hi_s)
+            lr, vr, _, moon_logits, _ = self.router.forward_aux(
+                observation, legal_actions_mask)
+            alive = (observation[:, 872:876] > 0.5)[:, 1:].any(dim=1)
+            pmax = torch.sigmoid(moon_logits[:, 1:]).max(dim=1).values
+            g_lo = ((pmax > t_lo) & alive).unsqueeze(1)
+            g_hi = ((pmax > t_hi) & alive).unsqueeze(1)
+            g_ld = self.lead_rule(observation).unsqueeze(1)
+            sdim = 882 if getattr(self.specialist, 'obs_dim', 556) == 882 else 556
+            ls, vs = self.specialist(observation[:, :sdim], legal_actions_mask)
+            if src == 'a':
+                ll, vl = lr, vr
+            elif src == 'b':
+                if self.lead is None:
+                    raise ValueError("moonhead2lead src 'b' requires a lead net")
+                ldim = 882 if getattr(self.lead, 'obs_dim', 556) == 882 else 556
+                ll, vl = self.lead(observation[:, :ldim], legal_actions_mask)
+            else:
+                raise ValueError(f'moonhead2lead: unknown lead src {src}')
+            return (torch.where(g_hi, ls, torch.where(g_lo, lr, torch.where(g_ld, ll, lc))),
+                    torch.where(g_hi, vs, torch.where(g_lo, vr, torch.where(g_ld, vl, vc))))
         if kind == 'moonhead2':
             # TWO-TIER router (league r11 prereg §2): 'moonhead2:T_lo:T_hi'.
             # The ROUTER net is itself the tier-1 specialist (arm a): its one
@@ -700,7 +754,7 @@ class HeartsHybrid(nn.Module):
 
 
 def save_hybrid(path, champion_ckpt, specialist_ckpt, gate='threat', router_ckpt=None,
-                router2_ckpt=None):
+                router2_ckpt=None, lead_ckpt=None):
     d = {'hybrid': True, 'gate': gate,
          'champion_sd': torch.load(champion_ckpt, weights_only=True, map_location='cpu'),
          'specialist_sd': torch.load(specialist_ckpt, weights_only=True, map_location='cpu')}
@@ -708,6 +762,8 @@ def save_hybrid(path, champion_ckpt, specialist_ckpt, gate='threat', router_ckpt
         d['router_sd'] = torch.load(router_ckpt, weights_only=True, map_location='cpu')
     if router2_ckpt:
         d['router2_sd'] = torch.load(router2_ckpt, weights_only=True, map_location='cpu')
+    if lead_ckpt:
+        d['lead_sd'] = torch.load(lead_ckpt, weights_only=True, map_location='cpu')
     torch.save(d, path)
 
 
@@ -725,7 +781,7 @@ def net_from_checkpoint(path, map_location=None):
         # hybrid was an avoidable startup I/O burst - 2026-08-18 incident)
         import io
         parts = []
-        for k in ('champion_sd', 'specialist_sd', 'router_sd'):
+        for k in ('champion_sd', 'specialist_sd', 'router_sd', 'lead_sd'):
             if k not in sd:
                 parts.append(None); continue
             buf = io.BytesIO(); torch.save(sd[k], buf); buf.seek(0)
@@ -736,7 +792,7 @@ def net_from_checkpoint(path, map_location=None):
                                 width=sd['router2_sd']['fc1.weight'].shape[0])
             router2.load_state_dict(sd['router2_sd'])
         net = HeartsHybrid(parts[0], parts[1], gate=sd.get('gate', 'threat'), router=parts[2],
-                           router2=router2)
+                           router2=router2, lead=parts[3])
         net.eval()
         return net
     if 'ext_card_proj.weight' in sd:          # league r5 adapter net (882)
