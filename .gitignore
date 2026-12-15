@@ -198,3 +198,5 @@ equity_data/bruno_bench/*.log
 equity_data/bruno_bench/pilot_*.json
 equity_data/judge_calib/*
 !equity_data/judge_calib/*.json
+equity_data/field_split/*
+!equity_data/field_split/*.json

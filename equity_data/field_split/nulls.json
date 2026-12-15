@@ -1,0 +1,85 @@
+{
+ "script_md5": "b5c192fab926e8bc7e2d15a6d67c06a2",
+ "units_checked": [
+  0
+ ],
+ "per_unit": [
+  {
+   "unit": 0,
+   "M": 32,
+   "states": 268,
+   "cal_states": 268,
+   "n1_fields": {
+    "did": true,
+    "sid": true,
+    "match": true,
+    "deal": true,
+    "seat": true,
+    "gate_lo": true,
+    "gate_hi": true,
+    "n_legal": true,
+    "act_champ": true,
+    "act_arma": true,
+    "act_b1": true,
+    "act_ens": true,
+    "pmax": true,
+    "totals": true,
+    "actual": true,
+    "obs": true,
+    "mask": true
+   },
+   "n1": true,
+   "n2": true,
+   "n3_mismatch": 0,
+   "n3": true,
+   "n4_tested": 50,
+   "n4_fail": 0,
+   "n4": true,
+   "guard": {
+    "diag": {
+     "rows": 2580192.0,
+     "fallbacks": 7048.0,
+     "verified": 1000.0,
+     "maxdiff": 9.15527e-05,
+     "verify_argmax_mismatch": 0.0
+    },
+    "screen": {
+     "rows": 606656.0,
+     "fallbacks": 1652.0,
+     "verified": 1000.0,
+     "maxdiff": 4.24385e-05,
+     "verify_argmax_mismatch": 0.0
+    },
+    "anchor": {
+     "rows": 1967488.0,
+     "fallbacks": 9034.0,
+     "verified": 1000.0,
+     "maxdiff": 2.0504e-05,
+     "verify_argmax_mismatch": 0.0
+    }
+   },
+   "n6": true
+  }
+ ],
+ "n5": {
+  "repeat_records": 20,
+  "prefix_equal": true,
+  "pass": true
+ },
+ "n7": {
+  "F3": 0.5895522388059702,
+  "F4": 0.5708955223880597,
+  "pass": true
+ },
+ "ok": {
+  "N1": true,
+  "N2": true,
+  "N3": true,
+  "N4": true,
+  "N6": true,
+  "N5": true,
+  "N7": true
+ },
+ "all_pass": true,
+ "seconds_total": 0.0
+}

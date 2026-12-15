@@ -25,6 +25,14 @@ Prereg: docs/judge_calibration_prereg.md, signed 2026-12-14 00:35 PST.
   Judge-derived routes must be screened in the target field. T0's
   headroom is headroom against champion-like play only.
 
+> **Follow-up (2026-12-14, field split diagnostic):** the F2 drop is
+> real on 32 worlds per state and is caused by the opponents, not the
+> seat (reading O; Δ_O −0.056 pts, z −5.62; Δ_S ≈ 0, SE 0.0027). Over 32
+> worlds the judge still saves +0.041 pts in F2 (z 3.33), so T3's
+> inconclusive +0.009 was mostly single-world noise, and arm b's F2 lead
+> cost shrinks from −0.162 to −0.037 (z −1.34). See
+> docs/field_split_results.md.
+
 ## What was measured
 T0 Part A's D states: 10,234 states, 384 match clusters, 47,702 legal
 cards.

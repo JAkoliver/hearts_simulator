@@ -264,3 +264,66 @@ if it buys quality, with time not a constraint. That direction is
 written as the variance-based rule in §10, chosen by the probe before
 any gain is read. No mode was given; each launch takes the user's mode
 at preflight. The freeze record follows as §12.
+
+## 12. Freeze record (2026-12-14 12:55 PST, before any gain is read)
+- **Code:**
+  - search_eval.cpp f77131c3. It adds `--field-split M` and
+    `--fs-seed-offset`, the `AnchorRow` builder, and an input width
+    argument for `GuardedNet` (default 882, so the calibration mode is
+    unchanged).
+  - SearchPlayer.hpp 1efba6f3 (unchanged).
+  - Binary build/Release/SearchEval_564e536a.exe.
+  - field_split.py b5c192fa; scripts/field_split_run.py e5b59a5e;
+    judge_calib.py 33db064b (imported for loaders and clustering).
+- **Nets:** as in the calibration check (diag 6971d311, search 3a2abd36,
+  equity efdfee07, v6.2 trace 228c8f35, anchor 2e1f46e2).
+  - The anchor now also runs batched on CUDA behind the guard at §13
+    settings (fallback 1e-2, breach 1e-3, 1,000 verified rows), at width
+    238.
+- **World seeds:** unit seed + decision index + 800,000,000, i.e.
+  1,700,000,000 to about 1,700,388,000. Audited unused in the repo.
+- **Smoke test** (u000, M = 2, 3 states; scratchpad, not kept): replay,
+  corner and history checks all pass. This file also validated the
+  reader.
+- **Null contracts** (equity_data/field_split/nulls.json 3d2e0098), all
+  PASS:
+  - **N1–N4 and N6 on u000** at M = 32 (268 states, 250 in D; u000.fsp
+    f1c60fde):
+    - the replay equals the calibration .cal bitwise;
+    - world 0's F0 and F2 points, and F0's equity, equal the stored P0,
+      P2 and E0 bitwise on every legal card;
+    - F0 at the played card reproduces the actual score on every state;
+    - 50 of 50 states' sampled worlds pass the consistency checks.
+    - Guard: diag 2,580,192 rows (7,048 sent to the CPU), screen 606,656
+      (1,652), anchor 1,967,488 (9,034). Verified max diff 9.2e-5,
+      4.2e-5 and 2.1e-5; 0 argmax mismatches.
+  - **N5:** a 20-state repeat of u000 is byte-identical to the probe's
+    first 20 records (n5_u000_repeat.fsp 8dd69d28).
+  - **N7:** world-0 outcomes differ across legal cards on 59.0% (F3) and
+    57.1% (F4) of u000's states. Only this share was read.
+- **M rule** (equity_data/field_split/m_select.json 715967ac). It read
+  variances only; no mean, sign or z was computed or printed.
+  - Fits on u000's 250 D states:
+
+    | contrast | a | b | b/a |
+    |---|---|---|---|
+    | D_O | 0.616 | 12.98 | 21.1 |
+    | D_S | 0.0205 | 1.836 | 89.3 |
+
+  - No grid value reaches SE(M)/SE(∞) ≤ 1.05, so **M = 32** by the
+    registered rule.
+  - At M = 32, the projected SE ratios are 1.29 (D_O) and 1.95 (D_S).
+    Hidden-hand luck dominates the per-state contrasts, the seat
+    contrast most of all.
+  - Recorded for transparency only, no change here: by the same fit, M =
+    64 would give 1.15 and 1.55, and M = 128 would give 1.08 and 1.30.
+  - N5b (nested-world truncation) is not needed: the chosen M equals the
+    probe's M₀, so u000.fsp is used whole.
+- **Pace probe:** u000 alone at M = 32, mode "low priority", **1,343 s**
+  (12:28:24–12:50:47).
+  - **Quote for u001–u047 at 2-wide: about 12 h, plausible range 9–18 h.**
+  - 47 × 1,343 s / 2 = 8.8 h if two units overlap perfectly; 17.5 h if
+    the GPU serialises them.
+  - The calibration run's 2-wide slowdown (×1.37 per unit, a different
+    configuration) gives about 12 h.
+  - Low priority with the desktop in use can stretch all of these.

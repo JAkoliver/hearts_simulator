@@ -1889,3 +1889,25 @@ CPU fallbacks, made units about 1.7× slower than the first speed-up run
 had been, even at full speed. The quote was about 85 min plus about 10
 min of nulls; it came in at about 2.5 h. Results:
 docs/judge_calibration_results.md.
+
+## 2026-12-14: Field split diagnostic — fs units
+SearchEval `--field-split 32` (binary 564e536a), RTX 4090, desktop in
+use, mode "low priority", at most 2 units at once. One unit = one T0
+Part A unit replayed (8 matches, about 210–270 states). At each D
+state, every legal card is played out in 4 fields × 32 worlds, CUDA
+batched behind the exact-argmax guard (calibration §13 settings) on
+three nets (diag, v6.2 trace, anchor at width 238).
+- **Smoke test** (u000, M = 2, 3 states): about 1 m 41 s.
+- **Pace probe** u000 alone at M = 32: **1,343 s** (268 states).
+- **N5 repeat** (20 states of u000 at M = 32): **247 s**.
+- **u001–u047, 2-wide:** 12:55:51–23:50:28, **10 h 55 m** wall clock,
+  including about 1 min lost to one driver stop (GPU-headroom check)
+  and resume at 20:54–20:55.
+  - 46 units with a DONE line: **1,178–2,144 s, mean 1,654 s** per
+    unit. u035 (renamed by hand) took about 1,885 s.
+  - Per-unit time 2-wide is about 1.23× the solo probe; the effective
+    rate is about 14 min per unit.
+- **Registered readout:** 21 s.
+
+The quote was about 12 h (plausible 9–18 h); it came in at 10 h 55 m.
+Results: docs/field_split_results.md.

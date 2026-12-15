@@ -206,6 +206,19 @@ static void CalibRow(const HeartsEnv& env, const std::array<double, 4>* totals, 
     }
 }
 
+// Field split diagnostic (docs/field_split_prereg.md): the v3-m7 anchor's
+// row, exactly as RawPolicy builds it at width 238 (Observe() prefix).
+static void AnchorRow(const HeartsEnv& env, float* row, bool* mask) {
+    auto obs = env.Observe();
+    std::fill(row, row + 238, 0.0f);
+    std::copy(obs.begin(), obs.begin() + 238, row);
+    std::fill(mask, mask + 52, false);
+    auto lr = env.GetLegalActions();
+    for (int i = 0; i < 13; ++i) {
+        if (lr[i] != -1) mask[lr[i]] = true;
+    }
+}
+
 // Exact-argmax guard (judge calibration speed-up, freeze record): batched
 // CUDA forwards whose argmax is provably the CPU single-row argmax. A row
 // whose CUDA top-2 legal-logit gap is below `thr` is recomputed on the CPU
@@ -216,7 +229,8 @@ static void CalibRow(const HeartsEnv& env, const std::array<double, 4>* totals, 
 // process if the error bound or the argmax ever disagrees.
 class GuardedNet {
 public:
-    GuardedNet(const std::string& path, float thr, int verify) : thr_(thr), verify_left_(verify) {
+    GuardedNet(const std::string& path, float thr, int verify, int dim = 882)
+        : thr_(thr), verify_left_(verify), dim_(dim) {
         cpu_ = torch::jit::load(path);
         cpu_.eval();
         gpu_ = torch::jit::load(path, torch::Device(torch::kCUDA));
@@ -224,7 +238,7 @@ public:
     }
     std::vector<int> Choose(const std::vector<float>& rows, const std::vector<uint8_t>& masks, int n) {
         torch::NoGradGuard g;
-        torch::Tensor o = torch::from_blob((void*)rows.data(), {n, 882}, torch::kFloat32).clone();
+        torch::Tensor o = torch::from_blob((void*)rows.data(), {n, dim_}, torch::kFloat32).clone();
         torch::Tensor m = torch::zeros({n, 52}, torch::kBool);
         bool* mp = m.data_ptr<bool>();
         for (int i = 0; i < n * 52; ++i) mp[i] = masks[i] != 0;
@@ -273,6 +287,7 @@ private:
     torch::jit::script::Module cpu_, gpu_;
     float thr_;
     int verify_left_;
+    int dim_;
     long rows_ = 0, fallbacks_ = 0, verified_ = 0, mismatch_ = 0;
     float maxdiff_ = 0.0f;
 };
@@ -586,6 +601,9 @@ int main(int argc, char** argv) {
     bool judge_calib = false;
     std::string calib_out = "judge_calib.cal", calib_screen_path;
     int calib_n6 = 50, calib_n4 = 0;
+    // field split diagnostic (docs/field_split_prereg.md)
+    int fs_m = 0;
+    long long fs_seed_offset = -1;
 
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
@@ -642,6 +660,8 @@ int main(int argc, char** argv) {
         else if (a == "--calib-screen-model") calib_screen_path = next();
         else if (a == "--calib-n6") calib_n6 = std::stoi(next());
         else if (a == "--calib-n4") calib_n4 = std::stoi(next());
+        else if (a == "--field-split") { fs_m = std::stoi(next()); judge_calib = true; threat_bank = true; }
+        else if (a == "--fs-seed-offset") fs_seed_offset = std::stoll(next());
         else if (a == "--selftest") selftest = true;
         else if (a == "--cuda") use_cuda = true;
         else if (a == "--bf16") use_bf16 = true;
@@ -1339,6 +1359,30 @@ int main(int argc, char** argv) {
             uint8_t mask[52] = {};
             float E1[52], P1[52], P2[52], E0[52], P0[52];
         };
+        // Field split record (docs/field_split_prereg.md §8; header "FSP1",
+        // M at byte 20, u32 record size at 24, u32 seed offset at 28):
+        //   u32 did | u32 sid | u16 match | u8 deal | u8 seat | u8 gate_lo
+        //   u8 gate_hi | u8 n4 (0 untested, 1 pass, 2 FAIL) | u8 M | u16 n_legal
+        //   i16 act_champ | i16 act_arma | i16 act_b1 | i16 act_ens | u16 pad
+        //   f32 pmax | f32 totals[4] | f32 actual[4] | u64 world_hash
+        //   f32 obs[882] | u8 mask[52] | i8 P[4][M][52] | f32 E[4][M][52]
+        // Fields f: 0 = F0 (seat table, opps table), 1 = F3 (seat screen, opps
+        // table), 2 = F4 (seat table, opps anchors), 3 = F2 (seat screen, opps
+        // anchors). P = -1 and E = NaN for illegal cards.
+        struct FsRec {
+            uint32_t did = 0, sid = 0;
+            uint16_t match = 0, n_legal = 0;
+            uint8_t deal = 0, seat = 0, glo = 0, ghi = 0, n4 = 0;
+            int16_t ac = 0, aa = 0, ab = 0, ae = 0;
+            float pmax = 0, totals[4] = {}, actual[4] = {}, obs[882] = {};
+            uint64_t whash = 0;
+            uint8_t mask[52] = {};
+            std::vector<int8_t> P;
+            std::vector<float> E;
+        };
+        std::vector<FsRec> fs_pending;
+        std::unique_ptr<GuardedNet> fs_anchor;
+        int fs_n4_done = 0, fs_n4_fail = 0;
         std::unique_ptr<GuardedNet> cal_screen, cal_diag;
         std::unique_ptr<RawPolicy> cal_anchor;
         std::vector<CalRec> cal_pending;
@@ -1363,6 +1407,13 @@ int main(int argc, char** argv) {
             cal_screen = std::make_unique<GuardedNet>(calib_screen_path, 1e-2f, 1000);
             cal_diag = std::make_unique<GuardedNet>(opp_path, 1e-2f, 1000);
             cal_anchor = std::make_unique<RawPolicy>(std::move(amod), 238);
+            if (fs_m > 0) {
+                if (fs_m > 64 || fs_seed_offset < 0) {
+                    std::cerr << "--field-split needs 1 <= M <= 64 and --fs-seed-offset\n";
+                    return 2;
+                }
+                fs_anchor = std::make_unique<GuardedNet>(anchor_path, 1e-2f, 1000, 238);
+            }
             std::cerr << "judge_calib: allowTF32CuBLAS " << at::globalContext().allowTF32CuBLAS()
                       << "\n";
         }
@@ -1372,8 +1423,8 @@ int main(int argc, char** argv) {
         if (!rec) { std::cerr << "cannot open " << rec_path << "\n"; return 1; }
         {
             char hdr[32] = {};
-            std::memcpy(hdr, judge_calib ? "CAL1" : "TBK1", 4);
-            uint16_t ver = 1, rsz = judge_calib ? 4684 : 4048;
+            std::memcpy(hdr, fs_m > 0 ? "FSP1" : judge_calib ? "CAL1" : "TBK1", 4);
+            uint16_t ver = 1, rsz = fs_m > 0 ? 0 : judge_calib ? 4684 : 4048;
             std::memcpy(hdr + 4, &ver, 2);
             std::memcpy(hdr + 6, &rsz, 2);
             uint32_t bs = seed;
@@ -1383,6 +1434,12 @@ int main(int argc, char** argv) {
                 hdr[13] = key_decision ? 1 : 0;
                 uint32_t smp = (uint32_t)std::max(1, bank_sample);
                 std::memcpy(hdr + 16, &smp, 4);
+            }
+            if (fs_m > 0) {
+                hdr[20] = (char)fs_m;
+                uint32_t frs = 3652u + 1040u * (uint32_t)fs_m, off = (uint32_t)fs_seed_offset;
+                std::memcpy(hdr + 24, &frs, 4);
+                std::memcpy(hdr + 28, &off, 4);
             }
             rec.write(hdr, 32);
         }
@@ -1458,7 +1515,123 @@ int main(int argc, char** argv) {
                             : (fires && gated_seen % (unsigned)std::max(1, bank_sample) == 0);
                         if (picked) {
                             if (bank_max_states <= 0 || judged_states < bank_max_states) {
-                              if (judge_calib) {
+                              if (fs_m > 0) {
+                                // Field split (docs/field_split_prereg.md §3):
+                                // every legal card x M worlds x 4 fields, in
+                                // lockstep; diag, screen and anchor decisions
+                                // all batched through guarded CUDA nets.
+                                FsRec fr;
+                                fr.did = did; fr.sid = state_id; fr.match = (uint16_t)mi;
+                                fr.deal = (uint8_t)deals; fr.seat = (uint8_t)p;
+                                fr.glo = aux[0] > 0.5f; fr.ghi = aux[1] > 0.5f;
+                                fr.n_legal = (uint16_t)n_legal;
+                                fr.ac = (int16_t)aux[2]; fr.aa = (int16_t)aux[3];
+                                fr.ab = (int16_t)aux[4]; fr.ae = (int16_t)action;
+                                fr.pmax = aux[5];
+                                for (int i = 0; i < 4; ++i) fr.totals[i] = (float)totals[i];
+                                std::copy(obs_row, obs_row + 882, fr.obs);
+                                for (int i = 0; i < 52; ++i) fr.mask[i] = mask_row[i] ? 1 : 0;
+                                const size_t cells = (size_t)4 * fs_m * 52;
+                                fr.P.assign(cells, (int8_t)-1);
+                                fr.E.assign(cells, std::nanf(""));
+                                // Worlds: 0 = the true deal; 1..M-1 = the judge's
+                                // own belief-weighted sampler, one sampler per
+                                // state seeded by unit seed + decision + offset.
+                                // Draws are sequential, so world w never depends
+                                // on M (prereg §3).
+                                std::vector<std::array<std::vector<int>, 4>> worlds(fs_m);
+                                worlds[0] = SearchPlayer::TrueHands(env);
+                                if (fs_m > 1) {
+                                    SearchPlayer::Config scfg = jcfg;
+                                    scfg.seed = (unsigned)((long long)seed + (long long)did + fs_seed_offset);
+                                    SearchPlayer samp(backend, sdim, scfg);
+                                    samp.BuildContext(env);
+                                    for (int w = 1; w < fs_m; ++w) worlds[w] = samp.SampleHands(env);
+                                    if (fs_n4_done < calib_n6) {
+                                        bool ok4 = true;
+                                        for (int w = 1; w < fs_m && ok4; ++w) {
+                                            HeartsEnv ce = env.Clone();
+                                            ce.SetHands(worlds[w]);
+                                            ok4 = samp.TrueHandsConsistent(ce);
+                                        }
+                                        fr.n4 = ok4 ? 1 : 2;
+                                        if (!ok4) ++fs_n4_fail;
+                                        ++fs_n4_done;
+                                    }
+                                }
+                                {
+                                    uint64_t h = 1469598103934665603ull;   // FNV-1a over all worlds
+                                    for (const auto& wd : worlds)
+                                        for (int q = 0; q < 4; ++q) {
+                                            for (int c : wd[q]) { h ^= (uint64_t)(c + 1); h *= 1099511628211ull; }
+                                            h ^= 0xFFull; h *= 1099511628211ull;
+                                        }
+                                    fr.whash = h;
+                                }
+                                struct Fro { HeartsEnv e; int card; int w; int f; bool done; };
+                                std::vector<Fro> ro;
+                                for (int a = 0; a < 52; ++a) {
+                                    if (!mask_row[a]) continue;
+                                    for (int w = 0; w < fs_m; ++w) {
+                                        for (int f = 0; f < 4; ++f) {
+                                            Fro x{env.Clone(), a, w, f, false};
+                                            if (w > 0) x.e.SetHands(worlds[w]);
+                                            x.done = x.e.Step(a).done;
+                                            ro.push_back(std::move(x));
+                                        }
+                                    }
+                                }
+                                std::vector<float> rows;
+                                std::vector<uint8_t> mks;
+                                while (true) {
+                                    std::vector<size_t> ids[3];   // 0 diag, 1 screen, 2 anchor
+                                    bool any = false;
+                                    for (size_t j = 0; j < ro.size(); ++j) {
+                                        if (ro[j].done) continue;
+                                        any = true;
+                                        const int f = ro[j].f;
+                                        const bool at_seat = ro[j].e.GetCurrentPlayer() == p;
+                                        const int net = at_seat ? ((f == 1 || f == 3) ? 1 : 0)
+                                                                : (f >= 2 ? 2 : 0);
+                                        ids[net].push_back(j);
+                                    }
+                                    if (!any) break;
+                                    std::vector<int> act(ro.size(), -1);
+                                    for (int net = 0; net < 3; ++net) {
+                                        const auto& v = ids[net];
+                                        if (v.empty()) continue;
+                                        const int dim = net == 2 ? 238 : 882;
+                                        rows.assign(v.size() * dim, 0.0f);
+                                        mks.assign(v.size() * 52, 0);
+                                        for (size_t k = 0; k < v.size(); ++k) {
+                                            bool mb[52];
+                                            if (net == 2) AnchorRow(ro[v[k]].e, rows.data() + k * 238, mb);
+                                            else CalibRow(ro[v[k]].e, net == 0 ? &totals : nullptr, deals,
+                                                          rows.data() + k * 882, mb);
+                                            for (int a = 0; a < 52; ++a) mks[k * 52 + a] = mb[a] ? 1 : 0;
+                                        }
+                                        GuardedNet* g = net == 0 ? cal_diag.get()
+                                                      : net == 1 ? cal_screen.get() : fs_anchor.get();
+                                        auto got = g->Choose(rows, mks, (int)v.size());
+                                        for (size_t k = 0; k < v.size(); ++k) act[v[k]] = got[k];
+                                    }
+                                    for (size_t j = 0; j < ro.size(); ++j) {
+                                        if (ro[j].done) continue;
+                                        ro[j].done = ro[j].e.Step(act[j]).done;
+                                    }
+                                }
+                                for (const auto& x : ro) {
+                                    auto sc = x.e.GetRoundScores();
+                                    if (sc[p] < 0 || sc[p] > 26) {
+                                        std::cerr << "field split: deal points out of range\n";
+                                        return 1;
+                                    }
+                                    const size_t ix = ((size_t)x.f * fs_m + x.w) * 52 + x.card;
+                                    fr.P[ix] = (int8_t)sc[p];
+                                    fr.E[ix] = (float)CalibEquity(*cfg.equity_model, totals, deals, sc, p);
+                                }
+                                fs_pending.push_back(std::move(fr));
+                              } else if (judge_calib) {
                                 CalRec cr;
                                 cr.did = did; cr.sid = state_id; cr.match = (uint16_t)mi;
                                 cr.deal = (uint8_t)deals; cr.seat = (uint8_t)p;
@@ -1616,7 +1789,23 @@ int main(int argc, char** argv) {
                     done = env.Step(action).done;
                 }
                 auto rs = env.GetRoundScores();
-                if (judge_calib) {
+                if (fs_m > 0) {
+                    for (auto& fr : fs_pending) {
+                        for (int i = 0; i < 4; ++i) fr.actual[i] = (float)rs[i];
+                        uint8_t m8 = (uint8_t)fs_m;
+                        uint16_t pad2 = 0;
+                        put(&fr.did, 4); put(&fr.sid, 4); put(&fr.match, 2);
+                        put(&fr.deal, 1); put(&fr.seat, 1); put(&fr.glo, 1); put(&fr.ghi, 1);
+                        put(&fr.n4, 1); put(&m8, 1); put(&fr.n_legal, 2);
+                        put(&fr.ac, 2); put(&fr.aa, 2); put(&fr.ab, 2); put(&fr.ae, 2);
+                        put(&pad2, 2); put(&fr.pmax, 4); put(fr.totals, 16); put(fr.actual, 16);
+                        put(&fr.whash, 8);
+                        put(fr.obs, 882 * 4); put(fr.mask, 52);
+                        put(fr.P.data(), fr.P.size()); put(fr.E.data(), fr.E.size() * 4);
+                    }
+                    fs_pending.clear();
+                    rec.flush();
+                } else if (judge_calib) {
                     for (auto& cr : cal_pending) {
                         for (int i = 0; i < 4; ++i) cr.actual[i] = (float)rs[i];
                         uint8_t pad = 0;
@@ -1641,6 +1830,18 @@ int main(int argc, char** argv) {
                       << judged_states << " states\n";
         }
         rec.close();
+        if (fs_m > 0) {
+            std::cout << "field_split states " << judged_states << " M " << fs_m << " n4_tested "
+                      << fs_n4_done << " n4_fail " << fs_n4_fail << " eligible_decisions " << decision_id
+                      << "\nguard " << cal_diag->Report("diag") << "\nguard "
+                      << cal_screen->Report("screen") << "\nguard " << fs_anchor->Report("anchor")
+                      << "\nresults " << calib_out << "\n";
+            if (cal_diag->Breached() || cal_screen->Breached() || fs_anchor->Breached()) {
+                std::cerr << "GUARD BREACH\n";
+                return 3;
+            }
+            return 0;
+        }
         if (judge_calib) {
             std::cout << "judge_calib states " << judged_states << " n6_tested " << cal_n6_done
                       << " n6_fail " << cal_n6_fail << " eligible_decisions " << decision_id
