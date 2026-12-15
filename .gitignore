@@ -200,3 +200,6 @@ equity_data/judge_calib/*
 !equity_data/judge_calib/*.json
 equity_data/field_split/*
 !equity_data/field_split/*.json
+equity_data/mixed_field/**/*.jsonl
+equity_data/mixed_field/**/*.log
+equity_data/mixed_field/fidelity/mathvec.json

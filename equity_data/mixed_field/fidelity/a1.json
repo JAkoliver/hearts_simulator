@@ -1,0 +1,34 @@
+{
+ "rows": "equity_data/mixed_field/fidelity/a1_rows.jsonl",
+ "results": {
+  "seed": {
+   "n": 11000,
+   "bad": 0
+  },
+  "rules_play": {
+   "n": 10000,
+   "bad": 0
+  },
+  "rules_pass": {
+   "n": 1000,
+   "bad": 0
+  },
+  "moon_play": {
+   "n": 10000,
+   "bad": 0
+  },
+  "moon_pass": {
+   "n": 1000,
+   "bad": 0
+  },
+  "search": {
+   "n": 2000,
+   "bad": 0
+  }
+ },
+ "pass": true,
+ "search_seconds": 818.4,
+ "search_s_per_decision": 0.409,
+ "seconds_total": 819.9,
+ "first_failures": []
+}
