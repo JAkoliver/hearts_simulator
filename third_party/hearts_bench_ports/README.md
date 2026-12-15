@@ -36,10 +36,16 @@ CC BY 4.0) is copied here; descriptions are paraphrased and link to his.
 | sim.py | lib/hearts-sim.js |
 | search_bot.py | engines/search-bot.js, lib/search-core.js |
 | v8math.py | none: bit-exact copies of V8's Math.log / Math.exp, which his sampler relies on |
+| cpp/bruno_rollout.cpp, fast_rollout.py | search-bot's rollout loop (lib/hearts-sim.js rollout and the play rules of engines/rules-bot.js) in C++, for speed |
 
 Differences, all deliberate:
 - **Language:** Python instead of Node. Every list order and tie rule is
   kept as in the original.
+- **search-bot's rollouts in C++.** The inner loop of its search (play
+  each candidate out in each sampled world with rules-bot in all four
+  seats) runs in a compiled module when it is built, and in Python when
+  it is not (or when `BRUNO_ROLLOUT_PY=1`). Both give the same answers;
+  see the checks below.
 - **search-bot's deadline is not ported.** The original falls back to
   rules-bot's card when a 900 ms wall-clock limit fires, which makes its
   play depend on the machine. The port always completes its search, like
@@ -74,4 +80,20 @@ To rerun: clone his repository at 67b285e (Node 20+), then
 ```
 node scripts/hearts_bench_port_record.js <clone>/bench rows.jsonl
 python scripts/hearts_bench_port_fidelity.py rows.jsonl
+```
+
+## C++ rollout check
+`scripts/hearts_bench_rollout_equiv.py` compares the C++ loop with the
+Python one, play by play, on the same recorded positions: for every play
+view with more than one legal card, 4 worlds drawn with the port's sampler
+and every legal candidate, the full card sequence of the rollout and the
+seat's points; then search-bot's per-candidate totals on every search row.
+Result (equity_data/mixed_field/cpp_check/equiv.json): **0 differences**
+in 179,892 rollouts (5,145,136 plays) and 2,000 search rows. Check A1
+rerun with the C++ loop: **0 disagreements** (cpp_check/a1_cpp.json).
+
+To build (CMake, a C++17 compiler, pybind11):
+```
+cmake -S third_party/hearts_bench_ports/cpp -B third_party/hearts_bench_ports/cpp/build -Dpybind11_DIR="$(python -m pybind11 --cmakedir)"
+cmake --build third_party/hearts_bench_ports/cpp/build --config Release
 ```

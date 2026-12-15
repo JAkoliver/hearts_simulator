@@ -67,9 +67,24 @@ def main():
             pass
         print('   ', line.strip())
 
+    # Our own ancestors (a launcher that runs this preflight, and the
+    # WindowsApps python.exe stub above it) are not "another stage".
+    tree = sh("powershell -NoProfile -Command \"Get-CimInstance Win32_Process | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.ParentProcessId.ToString() }\"")
+    parent = {}
+    for l in tree.strip().splitlines():
+        try:
+            c, par = l.split()
+            parent[int(c)] = int(par)
+        except ValueError:
+            pass
+    mine, pid = set(), os.getpid()
+    while pid in parent and pid not in mine:
+        mine.add(pid)
+        pid = parent[pid]
     procs = sh("powershell -NoProfile -Command \"Get-CimInstance Win32_Process | Where-Object {$_.Name -match 'python|SearchEval'} | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.CommandLine }\"")
     running = [l for l in procs.strip().splitlines()
-               if any(k in l for k in RESEARCH) and 'r9_preflight' not in l]
+               if any(k in l for k in RESEARCH) and 'r9_preflight' not in l
+               and int(l.split()[0]) not in mine]
     print(f'research processes running: {len(running)}')
     for l in running:
         print('   ', l[:140])

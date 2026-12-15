@@ -41,8 +41,14 @@ def md5(path):
 
 
 def code_md5s():
-    files = ['mixed_field.py'] + sorted(glob.glob('third_party/hearts_bench_ports/*.py'))
-    return {f.replace('\\', '/'): md5(f) for f in files}
+    files = (['mixed_field.py'] + sorted(glob.glob('third_party/hearts_bench_ports/*.py'))
+             + sorted(glob.glob('third_party/hearts_bench_ports/cpp/*.cpp'))
+             + sorted(glob.glob('third_party/hearts_bench_ports/_bruno_rollout*.pyd')))
+    out = {f.replace('\\', '/'): md5(f) for f in files}
+    # search-bot's rollouts in C++ (checked equal to the Python loop) or Python
+    from third_party.hearts_bench_ports import fast_rollout
+    out['search_rollout'] = 'cpp' if fast_rollout.ENABLED else 'python'
+    return out
 
 
 def net_md5(spec):

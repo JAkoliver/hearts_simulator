@@ -1911,3 +1911,24 @@ three nets (diag, v6.2 trace, anchor at width 238).
 
 The quote was about 12 h (plausible 9–18 h); it came in at 10 h 55 m.
 Results: docs/field_split_results.md.
+
+## 2026-12-15: Mixed evaluation field — null contracts (stage A2), Python vs C++ rollouts
+Same config for both rows: `scripts/mixed_field_nulls.py`, candidate
+8a89da90 vs reference v6.2, seed 1,950,000,000; 6 worker processes
+in parallel (one per job), below-normal priority (mode "low priority");
+desktop otherwise idle. Per job: P = 36 deals (two arms), L and Z = 9
+matches (two arms); "inst" = the instrumented repeat.
+
+| search-bot rollouts | P | P inst | L | L inst | Z | Z inst | whole run |
+|---|---|---|---|---|---|---|---|
+| Python (port) | 126.8 s | 292.3 s | 201.3 s | 477.9 s | 190.4 s | 447.7 s | 482.4 s |
+| C++ (cpp/bruno_rollout.cpp) | 34.5 s | 84.5 s | 71.1 s | 190.9 s | 71.9 s | 190.5 s | 197.2 s |
+
+Every chunk file of the two runs is byte-identical. Plain-run speedups:
+P 3.7×, L 2.8×, Z 2.6×.
+
+Single-process profile (18 P deals, v6.2 vs v6.2, idle machine, Python
+rollouts): 45.1 s wall, of which search-bot rollouts 28.4 s and world
+sampling 0.44 s. Prereg check A1 search rows (2,000 decisions, single
+process, run beside another single-process check): Python 0.409 s per
+decision; C++ 0.007 s per decision.

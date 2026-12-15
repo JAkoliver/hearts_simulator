@@ -12,6 +12,7 @@ from .cards import derive
 from .sampler import FastRng, prepare, draw
 from . import sim
 from . import rules_bot
+from . import fast_rollout
 
 DEFAULT_KNOBS = {
     "playBudget": 14400,
@@ -47,9 +48,14 @@ def flat_search(view, candidates, worlds_n, margin, rng):
     if len(candidates) == 1:
         return candidates[0], True, None
     worlds = sample_worlds(view, worlds_n, rng)
-    totals = {m: 0 for m in candidates}
+    if fast_rollout.ENABLED:
+        totals = dict(zip(candidates, fast_rollout.totals(view, worlds, candidates)))
+        used = len(worlds)
+        worlds = ()
+    else:
+        totals = {m: 0 for m in candidates}
+        used = 0
     seat = view["seat"]
-    used = 0
     for world in worlds:
         start = sim.start_state(view, world)
         for move in candidates:
