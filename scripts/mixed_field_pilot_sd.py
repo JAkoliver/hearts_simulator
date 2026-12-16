@@ -16,10 +16,14 @@ Per unit (one seed = one cluster):
        after A6.
   A6  L+Z g_ref = Z_ref - L_ref: SD only, for information.
 
-n rule: the smallest multiple of the chunk size (9 units, one schedule
-block) with SE = SD/sqrt(n_eff) <= m / 2.487, where n_eff = n for G1 and
-G3, and n/9 (one homogeneous table per family per block) for G2. P runs
-at max(G1, G2); L and Z at G3.
+Field: the four families A4 settled (equity_data/mixed_field/a4/a4.json):
+{rules-bot, search-bot, moon-attacker}, {v3-m7}, {v4-m10}, {early v5-M}.
+A pilot whose manifest seats any other grouping is refused.
+
+n rule: the smallest multiple of the chunk size (12 units, one schedule
+block of 4 families) with SE = SD/sqrt(n_eff) <= m / 2.487, where n_eff = n
+for G1 and G3, and n/12 (one homogeneous table per family per block) for
+G2. P runs at max(G1, G2); L and Z at G3.
 
 Cost rows (A7): each run's wall time from its run.log DONE line, per 1,000
 units at the pool width it ran on, and the quote for one guard use
@@ -39,8 +43,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 SEED = 1_951_000_000
-UNITS = {'P': 2007, 'L': 405, 'Z': 405}
-CHUNK = 9
+UNITS = {'P': 2004, 'L': 408, 'Z': 408}
+CHUNK = 12
+# the field A4 settled (a4.json 9d5e3193): H2 as one family, plus early v5-M
+FIELD = {'bruno': ['rules', 'search', 'moon'], 'v3m7': ['v3m7'], 'v4m10': ['v4m10'],
+         'v5m_early': ['v5m_early']}
 CAND_MD5, REF_MD5 = '8a89da90', 'd6990fa1'
 Z_SUM = 1.645 + 0.842          # 2.487: 80% power at true Δ = 0
 M_P, M_W, M_L = 0.05, 0.15, 0.030
@@ -92,6 +99,8 @@ def load(d, run):
         problems.append(f'units/chunk {man["units"]}/{man["chunk"]}, frozen {UNITS[run]}/{CHUNK}')
     if man['cand_md5'] != CAND_MD5 or man['ref_md5'] != REF_MD5:
         problems.append(f'nets {man["cand_md5"]}/{man["ref_md5"]}, frozen {CAND_MD5}/{REF_MD5}')
+    if man['families'] != FIELD:
+        problems.append(f'families {man["families"]}, A4 field {FIELD}')
     if man.get('full_forward'):
         problems.append('full_forward set')
     for k, v in FROZEN_CODE.items():

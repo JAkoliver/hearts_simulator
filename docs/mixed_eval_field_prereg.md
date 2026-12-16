@@ -409,6 +409,32 @@ mean, sign or z from this field.
     pilot runs. G2 stays on homogeneous tables only. Seed blocks are
     unchanged.
   - If A4 admits no fourth family, the sizes above stand.
+- **A3 result (2026-12-16 02:12 PST): PASS.** v6.2 vs v6.2, seed block
+  1,952,000,000, one 9-unit chunk each: all 45 paired differences
+  exactly 0 (P 9, L 18, Z 18), and both arms' records identical in every
+  field (scripts/mixed_field_a3.py 7b303d9d; a3/a3.json 8b382f24; chunk
+  files P 73ba91b7, L 9560f10d, Z 06b6e81f).
+- **A4 result (2026-12-16 02:25 PST): PASS, four families.** Replay
+  byte-identical in P, L and Z; pool 7,281 decisions, 5,000 drawn
+  (a4/a4.json 9d5e3193, a4/states.jsonl affa9ea9). No held-out member
+  reaches 0.90 with any T member (highest: v3-m7 0.512, v4-m10 0.439,
+  rules-bot 0.547, search-bot 0.542, moon-attacker 0.433, early v5-M
+  0.546), and no held-out pair reaches 0.90 (highest rules-bot |
+  search-bot 0.817, within the registered H2 family; highest across
+  families 0.509). **The field is {rules-bot, search-bot, moon-attacker},
+  {v3-m7}, {v4-m10}, {early v5-M}**, so the 12-table blocks and the pilot
+  sizes 2,004 P / 408 L / 408 Z above apply.
+  - The driver's default seating stays the 3-family one (its md5 is
+    frozen), so every run from here passes the four families explicitly
+    (`--families`, recorded in each manifest).
+  - **Pilot reader after A4** (user decision 2026-12-16, before the
+    pilot): scripts/mixed_field_pilot_sd.py md5 568942ee. Chunk 12, sizes
+    2,004 / 408 / 408, G2's n_eff = n/12; and one addition beyond the
+    size change, approved by the user: it refuses a pilot whose manifest
+    seats any grouping other than A4's four families. The check only
+    refuses; it changes no number. A 12-unit scratch block (seed
+    1,940,200,000, P and L) seated each family on exactly 9 of the 36
+    opponent seats.
   - Pilot reader: scripts/mixed_field_pilot_sd.py (md5 ce98d626): refuses
     any run whose seeds, sizes, nets or code md5s differ from this record;
     outputs SDs, the n per guard and cost rows only, never a mean, sign or
