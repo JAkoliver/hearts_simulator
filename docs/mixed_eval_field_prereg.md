@@ -409,6 +409,11 @@ mean, sign or z from this field.
     pilot runs. G2 stays on homogeneous tables only. Seed blocks are
     unchanged.
   - If A4 admits no fourth family, the sizes above stand.
+  - Pilot reader: scripts/mixed_field_pilot_sd.py (md5 ce98d626): refuses
+    any run whose seeds, sizes, nets or code md5s differ from this record;
+    outputs SDs, the n per guard and cost rows only, never a mean, sign or
+    z. G4 is not sized by the pilot (m_C comes from A6). Superseded after
+    A4 by md5 568942ee (below).
 - **A3 result (2026-12-16 02:12 PST): PASS.** v6.2 vs v6.2, seed block
   1,952,000,000, one 9-unit chunk each: all 45 paired differences
   exactly 0 (P 9, L 18, Z 18), and both arms' records identical in every
@@ -473,10 +478,6 @@ mean, sign or z from this field.
   paired by match, m_C = ½ĝ if z(g) ≥ 2, else G4 report-only. It was
   checked only on scratch runs (seeds 1,940,100,000 and 1,940,200,000),
   against an independent numpy computation.
-  - Pilot reader: scripts/mixed_field_pilot_sd.py (md5 ce98d626): refuses
-    any run whose seeds, sizes, nets or code md5s differ from this record;
-    outputs SDs, the n per guard and cost rows only, never a mean, sign or
-    z. G4 is not sized by the pilot (m_C comes from A6).
 - **Code** (md5, first 8 hex; branch mixed-field-ports @ eaa1f2f):
   - mixed_field.py 4cffb23d; scripts/mixed_field_run.py ea53ebe0;
     scripts/mixed_field_nulls.py 550088f9; scripts/r9_preflight.py
@@ -495,3 +496,20 @@ mean, sign or z from this field.
   v3-m7 2e1f46e2, v4-m10 36bba8fa, early v5-M a0331167, arm a a9653255,
   arm b 8b1d1551, shooter_agg_v1b 83788e4c, shooter_sel_v1 f5707496,
   shooter_sel_v2 0c0a26b1.
+
+## 14. Stage A outcome (2026-12-16 13:06 PST)
+Readout scripts/mixed_field_a5_a6.py (32a8b88f) on D1 and D2;
+equity_data/mixed_field/a5/a5_a6.json 8ed0319e. Full write-up:
+docs/mixed_eval_field_stage_a_results.md.
+
+- A1–A4 PASS (above); A7 cost rows in docs/speed_ledger.md.
+- **A5 D1: PASS.** v3-m7 worse than v6.2 by +0.869 pts/deal (z 33.1) on
+  P and +0.332 placement (z 15.0) on L.
+- **A5 D2: contradicts.** On L, 8a89da90 places better than v6.2 by
+  0.026 (z −2.29, 95% CI −0.048 to −0.004). On P (no band), 8a89da90
+  scores worse by +0.219 pts/deal (z 13.9).
+- **A6: not detected.** v6.2's context gap place(Z) − place(L) = −0.015
+  (z −0.97, CI −0.046 to +0.016). G4 is report-only on this field.
+- **Consequence, as registered:** Stage A is not halted (D1 passed), but
+  the D2 reading means the field is **not used as a guard until the user
+  reviews it**. Stage B does not start before that review.
