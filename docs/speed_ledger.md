@@ -1955,3 +1955,19 @@ plus the readout).
 Guard-use quote from the pilot rows at the pilot's n (P 79,716 deals,
 L and Z 2,196 matches each, 12 procs): 5.11 h, under the 24 h cap. Valid
 for a candidate as fast as 8a89da90 on this field.
+
+### 2026-12-16: Mixed evaluation field — A5 runs (full speed)
+`scripts/mixed_field_run.py`, mode "full speed" (16 processes on 8 cores /
+16 threads, pool at below-normal priority), four-family field, chunks of
+12, reference v6.2; one run at a time.
+
+| run | candidate | units | wall | per 1,000 units |
+|---|---|---|---|---|
+| D1 P | v3-m7 | 79,716 deals | 9,230 s | 115.8 s |
+| D1 L | v3-m7 | 2,196 matches | 2,402 s | 1,093.8 s |
+| D2 P | 8a89da90 | 79,716 deals | 10,958 s | 137.5 s |
+| D2 L | 8a89da90 | 2,196 matches | 2,932 s | 1,335.2 s |
+| D2 Z | 8a89da90 | 2,196 matches | 2,937 s | 1,337.4 s |
+
+D2 is one full guard use for a candidate as fast as 8a89da90: 16,827 s
+(4.67 h) at full speed, against the pilot's 5.11 h quote at 12 processes.

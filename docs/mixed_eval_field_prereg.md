@@ -457,6 +457,22 @@ mean, sign or z from this field.
   - **Cost (A7):** P 145.7 s, L 1,534.3 s, Z 1,551.5 s per 1,000 units on
     12 processes (docs/speed_ledger.md); one guard use quotes **5.11 h**,
     under the 24 h cap.
+- **A5 runs (2026-12-16, mode "full speed", 16 processes, before any
+  readout).** D1 v3-m7 vs v6.2 (seed block 1,953,000,000): P 79,716
+  deals, L 2,196 matches. D2 8a89da90 vs v6.2 (1,954,000,000): P 79,716,
+  L 2,196, Z 2,196. All chunk files complete (6,643 P and 183 L/Z chunks
+  of 12). Wall times in docs/speed_ledger.md; D2, which is exactly one
+  guard use for a candidate like 8a89da90, took 4.67 h.
+- **A5/A6 readout script, fixed before it reads D1 or D2:**
+  scripts/mixed_field_a5_a6.py md5 32a8b88f. It refuses runs whose seed
+  block, sizes, chunk, nets, families or code md5s differ from this
+  record; each unit is one seed and one cluster (SE = SD/√n); it applies
+  §6's rules as registered: D1 z ≥ 3 worse on P and on L, else halt; D2
+  on L agrees at z ≥ 1.645 for v6.2, contradicts at z ≤ −1.645, D2 on P
+  reported with no band; A6 g = place(Z) − place(L) on v6.2's arm of D2,
+  paired by match, m_C = ½ĝ if z(g) ≥ 2, else G4 report-only. It was
+  checked only on scratch runs (seeds 1,940,100,000 and 1,940,200,000),
+  against an independent numpy computation.
   - Pilot reader: scripts/mixed_field_pilot_sd.py (md5 ce98d626): refuses
     any run whose seeds, sizes, nets or code md5s differ from this record;
     outputs SDs, the n per guard and cost rows only, never a mean, sign or
