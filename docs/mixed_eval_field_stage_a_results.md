@@ -66,8 +66,56 @@ points and placement. Each unit is one seed; SE = SD/√n.
   most about 0.016 placement (upper CI). G4 cannot have a margin from
   this field at this n; it is reported only.
 
+## Exploratory: where D2's gap comes from (not registered)
+scripts/mixed_field_d2_breakdown.py (fbd18327) on the D2 files after the
+registered readout; equity_data/mixed_field/a5/d2_breakdown.json
+(8b1f77be). Descriptive z, no multiplicity correction. Differences are
+8a89da90 − v6.2; lower is better.
+
+**v6.2 stops more moons.** Opponents shoot on 3.67% of P deals against
+v6.2 and 5.15% against 8a89da90 (paired gap z 25). Most of the
+difference is Bruno's moon-attacker (as ported):
+
+| shooter | moons vs 8a89da90 | moons vs v6.2 |
+|---|---|---|
+| moon-attacker | 2,784 | 1,818 (−35%) |
+| search-bot | 374 | 307 |
+| early v5-M | 276 | 225 |
+| v3-m7 | 239 | 191 |
+| rules-bot | 236 | 188 |
+| v4-m10 | 200 | 197 |
+
+**All of v6.2's points lead comes from moon deals, and it pays for it on
+the rest.**
+- Deals with a moon in either arm (4,844 of 79,716): v6.2 ahead by 5.61
+  pts (z 25.7), +0.34 pts/deal over all deals.
+- Deals with no moon in either arm (74,872): **8a89da90 ahead by 0.130
+  pts/deal** (z −17.8), about −0.12 pts/deal over all deals.
+- By table: the net points gain appears on mixed tables (+0.333, z 16),
+  where opponent moons are most frequent (6.5% of deals against
+  8a89da90); on every family's homogeneous tables it is near 0, the
+  moon-deal gain and the no-moon cost roughly cancelling.
+
+**In matches the ordinary-play cost wins.**
+- Matches where both arms conceded the same number of opponent moons
+  (1,850 of 2,196): 8a89da90 places better by 0.041 (z −4.1).
+- Matches where the counts differ (346): v6.2 better by 0.054 (z 1.1,
+  noisy).
+- v6.2 ends matches with 1.56 fewer points (z 4.8) yet places worse: a
+  conceded moon adds 26 to the two other non-shooters too, so blocking
+  it gains placement only against the shooter.
+- The zeroed-context runs (Z) show the same pattern.
+
+**Reading (a hypothesis, not a registered result):** v6.2's router and
+specialists buy real moon defense against unseen styles, at a cost in
+ordinary play that shows on moon-free deals. In deal points the defense
+wins; in match placement the cost wins. The match gate's anchors (v3-m7,
+v4-m10) shoot on only 0.8–2.0% of deals here, which may be why the gate
+did not show it. Had this field been a guard, G3 would have blocked v6.2
+over its default net (gap +0.026, one-sided upper bound 0.044 > 0.030).
+Caveat: splitting by moon outcome conditions on something the nets
+influence; the no-moon group is deals where nobody shot under either net,
+the right place to see false-alarm cost, but still a post-hoc cut.
+
 ## Next
 - User review of the field before any guard use (prereg §6 A5 D2).
-- An exploratory breakdown of D2's L gap (by table family and by moon
-  events) on the existing D2 files, labelled exploratory, follows below
-  once run.
