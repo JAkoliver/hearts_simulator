@@ -378,8 +378,41 @@ mean, sign or z from this field.
 
   Within a block: P chunk c plays deal seed block + c; match i plays
   match seed block + 500,000 + i.
-- **A4 state draw:** fixed in the A4 script before A3 runs; its md5 is
-  added here then.
+- **A4 state draw:** fixed in scripts/mixed_field_a4.py (md5 1161f2be)
+  before A3 runs. The script replays A3's three runs (P, L, Z) and checks
+  the replayed chunk files byte-identical to A3's; it pools every
+  non-passing decision of the test seat with at least two legal cards
+  (deduplicated by run and decision key), sorts the pool by id, and draws
+  5,000 states without replacement with a generator seeded
+  (1,952,000,000, 0xA4). Every member's argmax is read on each drawn
+  state; agreement ≥ 0.90 with any T member removes a held-out member,
+  agreement ≥ 0.90 between held-out members merges them (rules-bot,
+  search-bot and moon-attacker stay one family as registered), and the
+  field needs at least 3 families including a non-neural one. A pool under
+  5,000 states, or a replay that differs, halts A4.
+- **Stage A order (user decision, 2026-12-16 02:07 PST, before A3 runs).**
+  A3 and A4 run first, then the variance pilot, then A5 and A6. §11 put
+  the pilot first; neither A3 (fixed at one chunk per run type) nor A4
+  (which reads every member on every state, whoever is seated) depends on
+  the pilot, while the pilot's spreads and costs depend on the field A4
+  settles. This changes §11's order only (no instrument, band, margin,
+  seed block or size rule) and is counted as Stage A's one pre-unblinding
+  amendment.
+  - A3 runs on the 3-family schedule above (seating does not affect an
+    exact A/A test). A4 reads on A3's states as registered.
+  - **If A4 admits H? (early v5-M) as a fourth family:** a block becomes
+    12 tables (4 homogeneous, 8 mixed; each mixed table seats three of the
+    four families, the cyclic triples twice), chunks become 12 units, and
+    the pilot is rounded up to whole blocks of 12: **2,004 P deals, 408 L
+    matches, 408 Z matches.** The pilot reader's chunk and size constants
+    change to match and nothing else; its new md5 is added here before the
+    pilot runs. G2 stays on homogeneous tables only. Seed blocks are
+    unchanged.
+  - If A4 admits no fourth family, the sizes above stand.
+  - Pilot reader: scripts/mixed_field_pilot_sd.py (md5 ce98d626): refuses
+    any run whose seeds, sizes, nets or code md5s differ from this record;
+    outputs SDs, the n per guard and cost rows only, never a mean, sign or
+    z. G4 is not sized by the pilot (m_C comes from A6).
 - **Code** (md5, first 8 hex; branch mixed-field-ports @ eaa1f2f):
   - mixed_field.py 4cffb23d; scripts/mixed_field_run.py ea53ebe0;
     scripts/mixed_field_nulls.py 550088f9; scripts/r9_preflight.py
