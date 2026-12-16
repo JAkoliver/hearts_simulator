@@ -1932,3 +1932,26 @@ rollouts): 45.1 s wall, of which search-bot rollouts 28.4 s and world
 sampling 0.44 s. Prereg check A1 search rows (2,000 decisions, single
 process, run beside another single-process check): Python 0.409 s per
 decision; C++ 0.007 s per decision.
+
+## 2026-12-16: Mixed evaluation field — A3, A4 and the variance pilot
+All rows: `scripts/mixed_field_run.py` (C++ search-bot rollouts), mode
+"low priority" (below-normal priority), desktop otherwise lightly used.
+Each unit plays both arms (candidate and reference) on common seeds.
+
+| run | candidate vs ref | field | units | chunk | procs | wall | per 1,000 units |
+|---|---|---|---|---|---|---|---|
+| A3 P | v6.2 vs v6.2 | 3 families | 9 deals | 9 | 1 | 12 s | n/a |
+| A3 L | v6.2 vs v6.2 | 3 families | 9 matches | 9 | 1 | 78 s | n/a |
+| A3 Z | v6.2 vs v6.2 | 3 families | 9 matches | 9 | 1 | 81 s | n/a |
+| pilot P | 8a89da90 vs v6.2 | 4 families | 2,004 deals | 12 | 12 | 292 s | 145.7 s |
+| pilot L | 8a89da90 vs v6.2 | 4 families | 408 matches | 12 | 12 | 626 s | 1,534.3 s |
+| pilot Z | 8a89da90 vs v6.2 | 4 families | 408 matches | 12 | 12 | 633 s | 1,551.5 s |
+
+A4 (`scripts/mixed_field_a4.py`, 3 processes in parallel, one per run
+type, replaying A3 with every member asked at each decision, 14 members):
+P 75.3 s, L 721.7 s, Z 750.2 s (in parallel, so about 750 s of wall time
+plus the readout).
+
+Guard-use quote from the pilot rows at the pilot's n (P 79,716 deals,
+L and Z 2,196 matches each, 12 procs): 5.11 h, under the 24 h cap. Valid
+for a candidate as fast as 8a89da90 on this field.

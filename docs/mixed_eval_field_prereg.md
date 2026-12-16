@@ -435,6 +435,28 @@ mean, sign or z from this field.
     refuses; it changes no number. A 12-unit scratch block (seed
     1,940,200,000, P and L) seated each family on exactly 9 of the 36
     opponent seats.
+- **Variance pilot (2026-12-16 02:57 PST): n rule read.** 8a89da90 vs
+  v6.2, seed block 1,951,000,000, the four families, P 2,004 / L 408 /
+  Z 408, chunks of 12 (pilot/pilot_sd.json 3deeae0d). SDs only; no mean,
+  sign or z was computed for output, and the pilot data serve no other
+  purpose.
+
+  | guard | SD per unit | n (units) |
+  |---|---|---|
+  | G1 points, P | 4.555 | 51,336 deals |
+  | G2 points, P homogeneous: H2 | 4.916 (167 tables) | 79,716 deals |
+  | G2: v3-m7 | 3.994 | 52,632 deals |
+  | G2: v4-m10 | 2.614 | 22,536 deals |
+  | G2: early v5-M | 3.980 | 52,260 deals |
+  | G3 placement, L | 0.564 | 2,196 matches |
+  | G4 shrink, L+Z | 0.824 (SD only; m_C from A6) | runs at 2,196 |
+  | A6 ĝ_ref, L+Z (info) | 0.765 | |
+
+  **Sizes from here: P 79,716 deals (set by G2's H2 family), L and Z
+  2,196 matches each**, for the A5 runs and for every Stage B guard use.
+  - **Cost (A7):** P 145.7 s, L 1,534.3 s, Z 1,551.5 s per 1,000 units on
+    12 processes (docs/speed_ledger.md); one guard use quotes **5.11 h**,
+    under the 24 h cap.
   - Pilot reader: scripts/mixed_field_pilot_sd.py (md5 ce98d626): refuses
     any run whose seeds, sizes, nets or code md5s differ from this record;
     outputs SDs, the n per guard and cost rows only, never a mean, sign or
