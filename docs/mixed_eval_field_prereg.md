@@ -301,3 +301,100 @@ the proposed margins"), on the draft as presented:
 No mode was given; each launch takes the user's mode at preflight. The
 freeze record follows as §13 once the ports pass A1 and the null
 contracts pass.
+
+## 13. Freeze record (2026-12-15 19:58 PST, before any validation outcome is read)
+No A3–A6 run has started. Nothing below was chosen after seeing a Δ,
+mean, sign or z from this field.
+
+- **G2 attribution (user decision, 2026-12-15).** Δ_k for family k is
+  computed on **homogeneous tables only** (all three opponents from
+  family k), paired by seed and clustered by seed as for every guard.
+  - **Why:** with three families, every mixed table seats one opponent
+    from each, so mixed tables carry no information that separates the
+    families. Seat-weighting would pull every family's Δ toward the
+    common mixed-table mean and could hide the one-style harm G2 exists
+    to detect.
+  - Mixed tables count fully in G1. Per-family figures from mixed tables
+    are reported as information, with no band.
+  - **n rule for G2:** the pilot's per-family SD is read on homogeneous
+    P tables only, and G2's n is the smallest whole number of schedule
+    blocks with SD_k/√(homogeneous tables of family k) ≤ m_W / 2.487 for
+    every family. As registered, the largest n over the guards is used.
+- **Port language (§4).** search-bot's rollout loop (play each candidate
+  out in each sampled world with rules-bot in all four seats) runs in
+  C++; world sampling, the root rules-bot answer and the margin rule
+  stay in Python.
+  - **Pace measurement** (single process, 18 P deals, idle machine,
+    Python rollouts): 45.1 s wall, of which rollouts 28.4 s (63%) and
+    world sampling 0.44 s. Rollouts dominated cost, so they were ported.
+  - **Checks, all exact:**
+    - against the Python loop, play by play, on A1's recorded positions:
+      0 differences in 179,892 rollouts (5,145,136 plays) and 2,000
+      search-total rows (cpp_check/equiv.json 9216eb2d);
+    - A1 rerun with the C++ loop: 0 disagreements
+      (cpp_check/a1_cpp.json 6f676212);
+    - the null run with C++ rollouts gives chunk files byte-identical
+      to the Python run's (all six).
+  - Speed on the null run (same configuration): P 126.8 → 34.5 s,
+    L 201.3 → 71.1 s, Z 190.4 → 71.9 s (docs/speed_ledger.md).
+- **A1** (equity_data/mixed_field/fidelity/a1.json 31372009; rows
+  a1_rows.jsonl 17d1f452): 0 disagreements on 11,000 seeds, 10,000
+  play and 1,000 pass positions each for rules-bot and moon-attacker,
+  and 2,000 search-bot positions. It ran under the scripts' earlier
+  names (scripts/bruno_port_record.js, scripts/bruno_port_fidelity.py),
+  renamed to hearts_bench_port_* before the first commit; the A1 rerun
+  above used the renamed fidelity script.
+- **Null contracts F1–F6** (seed 1,950,000,000; candidate 8a89da90 vs
+  v6.2; nulls/nulls.json 3dddbc0e, C++ run nulls_cpp/nulls.json
+  7a323220): all PASS, plus FX (the gate-first forward equals the full
+  forward on 3,024 of 3,024 decisions).
+  - **F4 as implemented:** the ±1-seat-per-1,000 test is read on
+    whole-block prefixes of the schedule (deviation 0.0 per 1,000 over
+    up to 20,007 tables). Arbitrary 1,000-table windows that cut a block
+    show 1.33 per 1,000, reported for information. Every run uses chunks
+    of whole blocks (the launcher refuses otherwise), so every realized
+    sample is a whole-block prefix.
+  - **Seed audit:** the only hits for the §9 blocks outside the prereg and
+    the field code are the null run's own seed (nulls.json, nulls_cpp
+    nulls.json, its ledger row).
+- **Schedule:** families {v3m7}, {v4m10}, {rules-bot, search-bot,
+  moon-attacker} (H2 as one family, §3); a block is 9 tables (3
+  homogeneous, 6 mixed). H? (early v5-M) joins only if A4 admits it.
+  Schedule seed = the block seed of each use.
+- **Sizes:** every run uses chunks of 9 units (one schedule block), so
+  every size is a multiple of 9. The variance pilot is rounded up to
+  whole blocks: **2,007 P deals, 405 L matches, 405 Z matches.** A3 is
+  one chunk (9 units) of each run type.
+- **Seed sub-blocks (§9), 1,000,000 wide each:**
+
+  | block | use |
+  |---|---|
+  | 1,950,000,000 | null contracts (used) |
+  | 1,951,000,000 | variance pilot: 8a89da90 vs v6.2, P, L, Z (data discarded after the SDs are read) |
+  | 1,952,000,000 | A3 exact A/A: v6.2 vs v6.2, P, L, Z |
+  | 1,953,000,000 | A5 D1: v3-m7 vs v6.2, P and L |
+  | 1,954,000,000 | A5 D2: 8a89da90 vs v6.2, P, L, Z; A6 reads v6.2's arms of these L and Z runs (same seeds, paired), so A6 needs no separate run |
+  | 1,955,000,000 – 1,999,999,999 | reserve, unused |
+
+  Within a block: P chunk c plays deal seed block + c; match i plays
+  match seed block + 500,000 + i.
+- **A4 state draw:** fixed in the A4 script before A3 runs; its md5 is
+  added here then.
+- **Code** (md5, first 8 hex; branch mixed-field-ports @ eaa1f2f):
+  - mixed_field.py 4cffb23d; scripts/mixed_field_run.py ea53ebe0;
+    scripts/mixed_field_nulls.py 550088f9; scripts/r9_preflight.py
+    82da6582; hearts_env.cp313-win_amd64.pyd 829e43d3.
+  - Ports: cards.py 2ca14095, rules_bot.py 8bccc190, moon_attacker.py
+    5a19859d, sampler.py 9e4677d6, sim.py d0389e3a, search_bot.py
+    2d2bef9a, v8math.py 08f98138, fast_rollout.py c92173ba,
+    cpp/bruno_rollout.cpp 2df25520, cpp/CMakeLists.txt 94db22d0, built
+    module _bruno_rollout.cp313-win_amd64.pyd 6f75b0eb.
+  - Checks: scripts/hearts_bench_port_record.js e6e4bac7,
+    scripts/hearts_bench_port_fidelity.py 45af9aad,
+    scripts/hearts_bench_rollout_equiv.py b08369ff.
+  - Each run's manifest records these md5s and the rollout path; a run
+    whose code differs from this list is not a Stage A run.
+- **Nets:** v6.2 d6990fa1 (reference), 8a89da90, v6.1 710c2102,
+  v3-m7 2e1f46e2, v4-m10 36bba8fa, early v5-M a0331167, arm a a9653255,
+  arm b 8b1d1551, shooter_agg_v1b 83788e4c, shooter_sel_v1 f5707496,
+  shooter_sel_v2 0c0a26b1.
