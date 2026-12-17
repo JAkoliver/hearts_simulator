@@ -1979,3 +1979,17 @@ for a candidate as fast as 8a89da90 on this field.
 
 D2 is one full guard use for a candidate as fast as 8a89da90: 16,827 s
 (4.67 h) at full speed, against the pilot's 5.11 h quote at 12 processes.
+
+### 2026-12-16: Moon replay (exploratory, full speed)
+`scripts/moon_replay.py`, mode "full speed" (16 processes on 8 cores / 16
+threads, pool at below-normal priority), 9,000 deals in 1,000 chunks of 9,
+both arms (8a89da90 and v6.2) per deal, training-eligible field (shooter
+clones, 8a89da90, v6.1). Desktop lightly used (doc editing) during cf.
+
+| step | work | wall |
+|---|---|---|
+| play | 9,000 deals × 2 arms, v6.2 decisions instrumented | 3,867 s |
+| cf | every alternative card at each test decision in 1,509 conceded moons (875 by 8a89da90, 634 by v6.2), plus 13,882 intervention replays, plus every 10th deal replayed | 6,289 s |
+| report | | under 1 min |
+
+Whole run 10,156 s (2.82 h). Results: docs/moon_replay_results.md.
