@@ -1913,6 +1913,14 @@ The quote was about 12 h (plausible 9–18 h); it came in at 10 h 55 m.
 Results: docs/field_split_results.md.
 
 ## 2026-12-15: Mixed evaluation field — null contracts (stage A2), Python vs C++ rollouts
+The bots here and in the next section are our ports of Bruno Tourwé's
+rules-bot, search-bot and moon-attacker
+([hearts-bench-findings](https://github.com/brunotourwe/hearts-bench-findings);
+not affiliated with or endorsed by him, any bugs are ours, and these are
+our measurements, not his bench's). Our search-bot runs without his
+900 ms deadline, so its timings are not directly comparable with his
+bench.
+
 Same config for both rows: `scripts/mixed_field_nulls.py`, candidate
 8a89da90 vs reference v6.2, seed 1,950,000,000; 6 worker processes
 in parallel (one per job), below-normal priority (mode "low priority");

@@ -19,6 +19,28 @@ in this project's own harness.
 is ours. Results that use these ports are this project's measurements, not
 his bench's, and say "our ports of" when they name the bots.
 
+**search-bot figures are not directly comparable with his.** Our
+search-bot runs without the original's 900 ms deadline (see below), so
+any figure from it (strength, moon rates, agreement, timing) is not
+directly comparable with search-bot results on his bench.
+
+## Permission and terms
+Bruno Tourwé agreed to publication on 2026-12-16
+([issue #1 comment](https://github.com/JAkoliver/hearts_simulator/issues/1#issuecomment-7775020383)),
+answering [this request](https://github.com/JAkoliver/hearts_simulator/issues/1#issuecomment-7770146049).
+The terms, which `scripts/check_hearts_bench_terms.py` checks:
+1. The code stays in this folder, with his MIT licence file unchanged
+   (byte-identical to LICENSE at 67b285e).
+2. This README links his repository and gives the pinned commit, which
+   file came from which, the deadline difference and the fidelity check.
+3. The repository's NOTICE.md credits him.
+4. Docs and results call them "our ports of Bruno Tourwé's rules-bot,
+   search-bot and moon-attacker", link his repository, and say the ports
+   are not affiliated with or endorsed by him, that any bugs are ours,
+   and that results from them are our measurements, not his bench's.
+5. His condition: wherever search-bot figures appear, a note says they
+   are not directly comparable with his, because of the deadline.
+
 ## Licence
 The original bench code is MIT-licensed, copyright (c) 2026 Bruno Tourwé.
 His licence is reproduced in [LICENSE](LICENSE) and applies to the ported

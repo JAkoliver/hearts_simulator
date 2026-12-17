@@ -4,6 +4,16 @@ Drafted 2026-12-15 from docs/mixed_eval_field_sketch.md and the user's
 decisions of 2026-12-14/15. Signed 2026-12-15 00:57 PST (see Signature).
 Nothing was built or run before signing.
 
+> **Attribution note (added 2026-12-16, after signing; changes nothing
+> registered).** "Bruno's rules-bot, search-bot and moon-attacker" in
+> this document means our ports of Bruno Tourwé's bots from
+> [hearts-bench-findings](https://github.com/brunotourwe/hearts-bench-findings)
+> @ 67b285e (third_party/hearts_bench_ports/, published with his
+> permission). The ports are not affiliated with or endorsed by him, any
+> bugs are ours, and results from them are our measurements, not his
+> bench's. Our search-bot runs without its 900 ms deadline (§4), so its
+> figures here are not directly comparable with his.
+
 ## 0. Summary
 Build a held-out evaluation field of opponent styles the main net has
 never trained against, validate it as an instrument (Stage A), and

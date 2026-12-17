@@ -4,6 +4,15 @@ Drafted 2026-12-14. This is a sketch for discussion: no instrument is
 built and nothing has been run. If adopted, it becomes a prereg of its
 own, with null contracts and a validation stage, before any gate uses it.
 
+(Note added 2026-12-16: the field was adopted as
+docs/mixed_eval_field_prereg.md. Its rules-bot, search-bot and
+moon-attacker are our ports of Bruno Tourwé's bots from
+[hearts-bench-findings](https://github.com/brunotourwe/hearts-bench-findings),
+not affiliated with or endorsed by him; any bugs are ours, and results
+from them are our measurements, not his bench's. Our search-bot
+runs without his 900 ms deadline, so its figures are not directly
+comparable with his. See third_party/hearts_bench_ports/README.md.)
+
 ## 1. The problem it solves
 Almost every strength number this project gates on comes from one
 opponent family:

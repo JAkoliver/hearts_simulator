@@ -18,9 +18,13 @@ the user reviews it; Stage B waits for that review.**
 Opponents, with base and noisy (tau 1.0 / eps 0.25) variants, seated by
 a 12-table block schedule (4 homogeneous tables, 8 mixed):
 - {rules-bot, search-bot, moon-attacker}: our ports of Bruno Tourwé's
-  bots (hearts-bench-findings @ 67b285e; search-bot without its
-  wall-clock deadline). Results here are our measurements, not his
-  bench's.
+  rules-bot, search-bot and moon-attacker
+  ([hearts-bench-findings](https://github.com/brunotourwe/hearts-bench-findings)
+  @ 67b285e; third_party/hearts_bench_ports/). The ports are not
+  affiliated with or endorsed by him, any bugs are ours, and results
+  here are our measurements, not his bench's. Our search-bot runs
+  without its 900 ms deadline, so its figures are not directly
+  comparable with his.
 - {v3-m7}, {v4-m10}: never trained against, but seen in gates.
 - {early v5-M}: admitted by A4.
 
@@ -74,7 +78,9 @@ registered readout; equity_data/mixed_field/a5/d2_breakdown.json
 
 **v6.2 stops more moons.** Opponents shoot on 3.67% of P deals against
 v6.2 and 5.15% against 8a89da90 (paired gap z 25). Most of the
-difference is Bruno's moon-attacker (as ported):
+difference is our port of Bruno Tourwé's moon-attacker (search-bot's row
+comes from our port without the 900 ms deadline, so it is not directly
+comparable with his bench):
 
 | shooter | moons vs 8a89da90 | moons vs v6.2 |
 |---|---|---|
