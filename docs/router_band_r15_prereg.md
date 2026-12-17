@@ -1,4 +1,4 @@
-# League r15: the tier-1 band — pre-registration (DRAFT, unsigned)
+# League r15: the tier-1 band — pre-registration (SIGNED 2026-12-16)
 
 Drafted 2026-12-16. Nothing has been built for it or run under it.
 
@@ -207,4 +207,44 @@ their sources; gate string as registered.
    lined up as the next draft; otherwise B waits for a new reason.
 
 ## Signature
-- [ ] User signs (date/time):
+- [x] Signed by the user in session on 2026-12-16 ("I sign the r15
+  prereg"), after the draft was committed (4fc0738); recorded 19:27 PST.
+  No outcome of this round existed at signing.
+
+## 10. Freeze record (2026-12-16 19:27 PST, before any screen outcome)
+- **Code md5s:** hearts_net.py 0ad5f6ec; assemble_r15_candidate.py
+  c7cc5707; scripts/moon_replay.py a597a42f; scripts/moon_defense_set.py
+  3ada6982; scripts/r15_stage1.py 2c09aa8b (stage-1 driver with the §4
+  readout built in); scripts/r9_preflight.py b48fdf7b (research-process
+  list now includes moon_replay, moon_defense_set and stage-1 drivers);
+  defense_probe_vec.py 69e07543.
+- **Nets:** R0 909e209b (trace c822a2c9), R50 a8de710c (trace
+  506f52c6), v6.2 d6990fa1, shooter_sel_v2 0c0a26b1, shooter_sel_v1
+  f5707496. Components asserted 8a89da90 / a9653255 / 50492c6d.
+- **Null contracts (all before signing, no outcome read):**
+  1. equivalence on 4,096 holdout rows (457 gated): T_lo 0.10 rebuilds
+     v6.2 bitwise; R0 (177 band rows) and R50 (98) equal v6.2 outside
+     the band and the champion inside it, bitwise; argmax differs from
+     v6.2 on 64 / 35 rows; PASS.
+  2. trace == eager on 512 rows, trace rejects 556: PASS both.
+  3. components tensor-equal: PASS both.
+  4. gate fires (C++): runs before the first C++ measurement (§5.4).
+  5. moon_replay.py a597a42f with no new options reproduces the moon
+     replay's play chunks 0-2 byte for byte: PASS.
+- **Moon-defense set:** set 1596efbb, null contract PASS (8a89da90 and
+  v6.2 reproduce all of their own positions); v6.2's evaluation on it is
+  the report-only reference.
+- **Dry run of the driver** (scratch blocks 1,738,000,000 and
+  1,739,000,000, probe seed 1,739,500,000, toy sizes, position-set evals
+  stubbed): every unit ran, a rerun skipped every finished unit, the CRN
+  integrity check passed, and the readout's mean and SE equal an
+  independent recomputation. Blocks 1,738M–1,739.5M are scratch and never
+  measure anything in this round.
+- **Seed audit:** 1,732,000,000–1,735,999,999 unused in docs, scripts
+  and verdicts (one hex-digit false positive in
+  equity_data/mixed_field/fidelity/mathvec.json). Probe block 760,000,000
+  is the registered convention (r11, r12′, r14), CRN with v6.2.
+- **Not yet frozen:** the confirmation, match-gate, mixed-field guard and
+  defense-NI drivers and readouts. Each is written, checked on scratch
+  data and appended here with its md5 before its step runs; the match
+  gate's seed goes in equity_data/r15/ni_seed.txt before launch.
