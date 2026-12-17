@@ -95,3 +95,38 @@ The last stopping card falls most often in tricks 6–8.
 - Deal points only (zero context). Stopping a moon by taking points can
   cost placement against the other opponents, which deal points ignore.
 - Training-eligible opponents only; one seed block.
+
+## Cost-aware re-read: what stopping would have cost
+`scripts/moon_replay_cost.py` (md5 306c69c0) reads the
+same cf files: for every conceded moon, the cheapest stopping card at a
+spotted decision, in test-seat deal points. Conceding costs 26.
+Output equity_data/moon_replay/cost.json (md5 0163165d).
+
+| | 8a89da90 | v6.2 |
+|---|---|---|
+| Conceded moons stoppable after spotting | 625 of 875 | 484 of 634 |
+| Cheapest spotted stop costs 0 pts | 352 (56%) | 260 (54%) |
+| ... costs 1–3 pts | 214 | 168 |
+| ... costs 4 or more | 59 | 56 |
+| Mean cost of the cheapest spotted stop | 1.32 | 1.66 |
+| Spotted decisions with a stop, per moon (mean) | 2.8 | 3.1 |
+| ... of which cost 3 pts or less | 2.4 | 2.7 |
+| Cheapest stop falls at tier 1 (pmax 0.10–0.17) | 346 (55%) | 270 (56%) |
+| A moon net overrode a stopping champion card | n/a | 233 (37% of conceded) |
+| Ceiling if the cheapest spotted stop were played | 1.71 pts/deal | 1.31 pts/deal |
+
+- **The missed stops are cheap.** For 88% of v6.2's stoppable moons a
+  card costing at most 3 points would have stopped it, usually at two or
+  more separate decisions.
+- **They come early and at low threat.** The cheapest stop falls in
+  tricks 3–6 most often, at median pmax 0.157, inside tier 1's band:
+  where the router net plays and where B measured no value.
+- **In 233 of v6.2's 634 conceded moons, a moon net replaced a champion
+  card that would have stopped it.**
+- **Kind of card:** a different card of the same suit (lower 149, higher
+  119 for v6.2) more often than a suit change; the queen of spades almost
+  never.
+- **The ceiling is not reachable as stated.** It is measured on deals
+  known in hindsight to end in a moon. Playing "stopping" cards whenever
+  the router fires would also pay on false alarms, which is what costs
+  v6.2 0.23 pts/deal on no-moon deals; this data cannot price that.
