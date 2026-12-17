@@ -1,0 +1,200 @@
+{
+ "rows": {
+  "R0": {
+   "points_cand_minus_v62": {
+    "n": 18000,
+    "mean": -0.00144,
+    "se": 0.02739,
+    "z": -0.053
+   },
+   "shooter_sel_v2.pth": {
+    "delta_moons": 0.038,
+    "se": 0.021841085894090364
+   },
+   "shooter_sel_v1.pth": {
+    "delta_moons": 0.031,
+    "se": 0.0215987385165316
+   },
+   "S": false,
+   "D": true,
+   "eligible": false,
+   "report_only": {
+    "opp_moon_rate": {
+     "cand": 0.07172,
+     "v6.2": 0.07044
+    },
+    "points_no_moon_either_arm": {
+     "n": 16501,
+     "mean": -0.02533,
+     "se": 0.01332,
+     "z": -1.902
+    },
+    "points_by_table": {
+     "homog:champ": {
+      "n": 2000,
+      "mean": -0.0665,
+      "se": 0.048,
+      "z": -1.385
+     },
+     "homog:shooters": {
+      "n": 2000,
+      "mean": -0.033,
+      "se": 0.06341,
+      "z": -0.52
+     },
+     "homog:v61": {
+      "n": 2000,
+      "mean": -0.014,
+      "se": 0.05544,
+      "z": -0.253
+     },
+     "mixed": {
+      "n": 12000,
+      "mean": 0.01675,
+      "se": 0.03778,
+      "z": 0.443
+     }
+    },
+    "moon_defense_set": {
+     "stop": {
+      "points_cand_minus_v62": {
+       "n": 1109,
+       "mean": -1.38954,
+       "se": 0.26585,
+       "z": -5.227
+      },
+      "opp_moons_cand_minus_v62": {
+       "n": 1109,
+       "mean": -0.0541,
+       "se": 0.01115,
+       "z": -4.852
+      }
+     },
+     "false_alarm": {
+      "points_cand_minus_v62": {
+       "n": 2000,
+       "mean": 0.02,
+       "se": 0.06075,
+       "z": 0.329
+      },
+      "opp_moons_cand_minus_v62": {
+       "n": 2000,
+       "mean": 0.0025,
+       "se": 0.00112,
+       "z": 2.238
+      }
+     }
+    }
+   }
+  },
+  "R50": {
+   "points_cand_minus_v62": {
+    "n": 18000,
+    "mean": -0.02433,
+    "se": 0.02046,
+    "z": -1.19
+   },
+   "shooter_sel_v2.pth": {
+    "delta_moons": 0.032,
+    "se": 0.017299574424686732
+   },
+   "shooter_sel_v1.pth": {
+    "delta_moons": 0.023,
+    "se": 0.018297699467578043
+   },
+   "S": false,
+   "D": true,
+   "eligible": false,
+   "report_only": {
+    "opp_moon_rate": {
+     "cand": 0.07028,
+     "v6.2": 0.07044
+    },
+    "points_no_moon_either_arm": {
+     "n": 16591,
+     "mean": -0.01742,
+     "se": 0.01036,
+     "z": -1.682
+    },
+    "points_by_table": {
+     "homog:champ": {
+      "n": 2000,
+      "mean": -0.0295,
+      "se": 0.0406,
+      "z": -0.727
+     },
+     "homog:shooters": {
+      "n": 2000,
+      "mean": -0.057,
+      "se": 0.04847,
+      "z": -1.176
+     },
+     "homog:v61": {
+      "n": 2000,
+      "mean": -0.035,
+      "se": 0.04927,
+      "z": -0.71
+     },
+     "mixed": {
+      "n": 12000,
+      "mean": -0.01625,
+      "se": 0.02762,
+      "z": -0.588
+     }
+    },
+    "moon_defense_set": {
+     "stop": {
+      "points_cand_minus_v62": {
+       "n": 1109,
+       "mean": -0.70604,
+       "se": 0.19155,
+       "z": -3.686
+      },
+      "opp_moons_cand_minus_v62": {
+       "n": 1109,
+       "mean": -0.02615,
+       "se": 0.00808,
+       "z": -3.236
+      }
+     },
+     "false_alarm": {
+      "points_cand_minus_v62": {
+       "n": 2000,
+       "mean": 0.046,
+       "se": 0.0501,
+       "z": 0.918
+      },
+      "opp_moons_cand_minus_v62": {
+       "n": 2000,
+       "mean": 0.002,
+       "se": 0.001,
+       "z": 2.002
+      }
+     }
+    }
+   }
+  }
+ },
+ "paired": {
+  "R50_minus_R0": {
+   "n": 18000,
+   "mean": -0.02289,
+   "se": 0.02004,
+   "z": -1.142
+  },
+  "R50_beats_R0": false
+ },
+ "eligible": [],
+ "selected": null,
+ "bars": {
+  "S_z": -1.645,
+  "D_moons": 0.1
+ },
+ "comparator": "equity_data/exploiter_r11/r11_E50_ensemble.pth",
+ "probe_seed": 760000000,
+ "unit_blocks": [
+  1732000000,
+  1733000000
+ ],
+ "deals_per_candidate": 18000
+}

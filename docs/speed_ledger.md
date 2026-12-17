@@ -2003,3 +2003,23 @@ position to the end of the deal, opponents from the moon replay's field),
 |---|---|---|
 | 8a89da90 | 3,109 | 227 s |
 | v6.2 | 3,109 | 327 s |
+
+### 2026-12-17: League r15 stage 1 (screen), full speed
+`scripts/r15_stage1.py --mode "full speed"` (16 processes, 8 cores / 16
+threads), desktop idle overnight. Launched 2026-12-16 22:34:45, readout
+2026-12-17 03:17:52.
+
+| unit | work | wall |
+|---|---|---|
+| clone vec probe, sel_v2 | R0 + R50 + v6.2 base, 1,000 matches each | 201 s |
+| clone vec probe, sel_v1 | same | 192 s |
+| moon-defense set, R0 | 3,109 positions | 304 s |
+| moon-defense set, R50 | 3,109 positions | 300 s |
+| screen R0, block 1,732M | 9,000 deals × 2 arms (candidate, v6.2) | 4,004 s |
+| screen R50, block 1,732M | same | 4,021 s |
+| screen R0, block 1,733M | same | 3,962 s |
+| screen R50, block 1,733M | same | 3,959 s |
+
+Whole stage 4 h 43 m (prereg quote: about 4.5 h). The ensemble arm vs
+v6.2 runs about 4,000 s per 9,000 deals, near the moon replay's 3,867 s
+(8a89da90 vs v6.2).
