@@ -1,0 +1,120 @@
+{
+ "seed": 1950000000,
+ "cand": "Hall_of_Fame\\hearts_model_milestone_1785322724.pth",
+ "ref": "Hall_of_Fame\\hearts_model_milestone_1797095013.pth",
+ "seconds": {
+  "P_inst": 84.5,
+  "P": 34.5,
+  "L_inst": 190.9,
+  "L": 71.1,
+  "Z_inst": 190.5,
+  "Z": 71.9
+ },
+ "checks": {
+  "F1": {
+   "pass": true,
+   "identical": {
+    "P": true,
+    "L": true,
+    "Z": true
+   }
+  },
+  "F2": {
+   "pass": true,
+   "P": {
+    "units": 36,
+    "bad": 0
+   },
+   "L": {
+    "units": 9,
+    "bad": 0
+   },
+   "Z": {
+    "units": 9,
+    "bad": 0
+   }
+  },
+  "F3": {
+   "pass": true,
+   "P": {
+    "test": 1098,
+    "v3m7": 1104,
+    "rules": 442,
+    "v4m10": 1086,
+    "search": 418,
+    "moon": 244
+   },
+   "L": {
+    "test": 2536,
+    "v3m7": 2606,
+    "rules": 1689,
+    "v4m10": 2318,
+    "search": 613,
+    "moon": 382
+   },
+   "Z": {
+    "test": 2491,
+    "v3m7": 2561,
+    "rules": 1673,
+    "v4m10": 2273,
+    "search": 568,
+    "moon": 398
+   }
+  },
+  "F4": {
+   "pass": true,
+   "rows_bad": {
+    "P": 0,
+    "L": 0,
+    "Z": 0
+   },
+   "family_seats": {
+    "P": {
+     "v3m7": 36,
+     "bruno": 36,
+     "v4m10": 36
+    },
+    "L": {
+     "v3m7": 9,
+     "bruno": 9,
+     "v4m10": 9
+    },
+    "Z": {
+     "v3m7": 9,
+     "bruno": 9,
+     "v4m10": 9
+    }
+   },
+   "blocks": 9,
+   "prefix_dev_per_1000": 0.0,
+   "window_dev_per_1000_info": 1.3333333333333333
+  },
+  "F5": {
+   "pass": true,
+   "F5_true": 18598,
+   "F5_true_bad": 0,
+   "F5_zero": 2491,
+   "F5_zero_bad": 0,
+   "F5_script": 6662,
+   "F5_script_bad": 0,
+   "F5_P_v2": 549,
+   "F5_P_v2_bad": 0
+  },
+  "F6": {
+   "pass": true,
+   "F6_net": 4256,
+   "F6_net_diff": 961,
+   "F6_net_repeat_bad": 0,
+   "F6_script": 1914,
+   "F6_script_diff": 226,
+   "F6_script_repeat_bad": 0
+  },
+  "FX": {
+   "pass": true,
+   "decisions": 3024,
+   "bad": 0
+  }
+ },
+ "all_pass": true,
+ "wall_s": 197.2
+}

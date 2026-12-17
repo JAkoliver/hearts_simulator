@@ -4,6 +4,16 @@ Drafted 2026-12-15 from docs/mixed_eval_field_sketch.md and the user's
 decisions of 2026-12-14/15. Signed 2026-12-15 00:57 PST (see Signature).
 Nothing was built or run before signing.
 
+> **Attribution note (added 2026-12-16, after signing; changes nothing
+> registered).** "Bruno's rules-bot, search-bot and moon-attacker" in
+> this document means our ports of Bruno Tourwé's bots from
+> [hearts-bench-findings](https://github.com/brunotourwe/hearts-bench-findings)
+> @ 67b285e (third_party/hearts_bench_ports/, published with his
+> permission). The ports are not affiliated with or endorsed by him, any
+> bugs are ours, and results from them are our measurements, not his
+> bench's. Our search-bot runs without its 900 ms deadline (§4), so its
+> figures here are not directly comparable with his.
+
 ## 0. Summary
 Build a held-out evaluation field of opponent styles the main net has
 never trained against, validate it as an instrument (Stage A), and
@@ -301,3 +311,232 @@ the proposed margins"), on the draft as presented:
 No mode was given; each launch takes the user's mode at preflight. The
 freeze record follows as §13 once the ports pass A1 and the null
 contracts pass.
+
+## 13. Freeze record (2026-12-15 19:58 PST, before any validation outcome is read)
+No A3–A6 run has started. Nothing below was chosen after seeing a Δ,
+mean, sign or z from this field.
+
+- **G2 attribution (user decision, 2026-12-15).** Δ_k for family k is
+  computed on **homogeneous tables only** (all three opponents from
+  family k), paired by seed and clustered by seed as for every guard.
+  - **Why:** with three families, every mixed table seats one opponent
+    from each, so mixed tables carry no information that separates the
+    families. Seat-weighting would pull every family's Δ toward the
+    common mixed-table mean and could hide the one-style harm G2 exists
+    to detect.
+  - Mixed tables count fully in G1. Per-family figures from mixed tables
+    are reported as information, with no band.
+  - **n rule for G2:** the pilot's per-family SD is read on homogeneous
+    P tables only, and G2's n is the smallest whole number of schedule
+    blocks with SD_k/√(homogeneous tables of family k) ≤ m_W / 2.487 for
+    every family. As registered, the largest n over the guards is used.
+- **Port language (§4).** search-bot's rollout loop (play each candidate
+  out in each sampled world with rules-bot in all four seats) runs in
+  C++; world sampling, the root rules-bot answer and the margin rule
+  stay in Python.
+  - **Pace measurement** (single process, 18 P deals, idle machine,
+    Python rollouts): 45.1 s wall, of which rollouts 28.4 s (63%) and
+    world sampling 0.44 s. Rollouts dominated cost, so they were ported.
+  - **Checks, all exact:**
+    - against the Python loop, play by play, on A1's recorded positions:
+      0 differences in 179,892 rollouts (5,145,136 plays) and 2,000
+      search-total rows (cpp_check/equiv.json 9216eb2d);
+    - A1 rerun with the C++ loop: 0 disagreements
+      (cpp_check/a1_cpp.json 6f676212);
+    - the null run with C++ rollouts gives chunk files byte-identical
+      to the Python run's (all six).
+  - Speed on the null run (same configuration): P 126.8 → 34.5 s,
+    L 201.3 → 71.1 s, Z 190.4 → 71.9 s (docs/speed_ledger.md).
+- **A1** (equity_data/mixed_field/fidelity/a1.json 31372009; rows
+  a1_rows.jsonl 17d1f452): 0 disagreements on 11,000 seeds, 10,000
+  play and 1,000 pass positions each for rules-bot and moon-attacker,
+  and 2,000 search-bot positions. It ran under the scripts' earlier
+  names (scripts/bruno_port_record.js, scripts/bruno_port_fidelity.py),
+  renamed to hearts_bench_port_* before the first commit; the A1 rerun
+  above used the renamed fidelity script.
+- **Null contracts F1–F6** (seed 1,950,000,000; candidate 8a89da90 vs
+  v6.2; nulls/nulls.json 3dddbc0e, C++ run nulls_cpp/nulls.json
+  7a323220): all PASS, plus FX (the gate-first forward equals the full
+  forward on 3,024 of 3,024 decisions).
+  - **F4 as implemented:** the ±1-seat-per-1,000 test is read on
+    whole-block prefixes of the schedule (deviation 0.0 per 1,000 over
+    up to 20,007 tables). Arbitrary 1,000-table windows that cut a block
+    show 1.33 per 1,000, reported for information. Every run uses chunks
+    of whole blocks (the launcher refuses otherwise), so every realized
+    sample is a whole-block prefix.
+  - **Seed audit:** the only hits for the §9 blocks outside the prereg and
+    the field code are the null run's own seed (nulls.json, nulls_cpp
+    nulls.json, its ledger row).
+- **Schedule:** families {v3m7}, {v4m10}, {rules-bot, search-bot,
+  moon-attacker} (H2 as one family, §3); a block is 9 tables (3
+  homogeneous, 6 mixed). H? (early v5-M) joins only if A4 admits it.
+  Schedule seed = the block seed of each use.
+- **Sizes:** every run uses chunks of 9 units (one schedule block), so
+  every size is a multiple of 9. The variance pilot is rounded up to
+  whole blocks: **2,007 P deals, 405 L matches, 405 Z matches.** A3 is
+  one chunk (9 units) of each run type.
+- **Seed sub-blocks (§9), 1,000,000 wide each:**
+
+  | block | use |
+  |---|---|
+  | 1,950,000,000 | null contracts (used) |
+  | 1,951,000,000 | variance pilot: 8a89da90 vs v6.2, P, L, Z (data discarded after the SDs are read) |
+  | 1,952,000,000 | A3 exact A/A: v6.2 vs v6.2, P, L, Z |
+  | 1,953,000,000 | A5 D1: v3-m7 vs v6.2, P and L |
+  | 1,954,000,000 | A5 D2: 8a89da90 vs v6.2, P, L, Z; A6 reads v6.2's arms of these L and Z runs (same seeds, paired), so A6 needs no separate run |
+  | 1,955,000,000 – 1,999,999,999 | reserve, unused |
+
+  Within a block: P chunk c plays deal seed block + c; match i plays
+  match seed block + 500,000 + i.
+- **A4 state draw:** fixed in scripts/mixed_field_a4.py (md5 1161f2be)
+  before A3 runs. The script replays A3's three runs (P, L, Z) and checks
+  the replayed chunk files byte-identical to A3's; it pools every
+  non-passing decision of the test seat with at least two legal cards
+  (deduplicated by run and decision key), sorts the pool by id, and draws
+  5,000 states without replacement with a generator seeded
+  (1,952,000,000, 0xA4). Every member's argmax is read on each drawn
+  state; agreement ≥ 0.90 with any T member removes a held-out member,
+  agreement ≥ 0.90 between held-out members merges them (rules-bot,
+  search-bot and moon-attacker stay one family as registered), and the
+  field needs at least 3 families including a non-neural one. A pool under
+  5,000 states, or a replay that differs, halts A4.
+- **Stage A order (user decision, 2026-12-16 02:07 PST, before A3 runs).**
+  A3 and A4 run first, then the variance pilot, then A5 and A6. §11 put
+  the pilot first; neither A3 (fixed at one chunk per run type) nor A4
+  (which reads every member on every state, whoever is seated) depends on
+  the pilot, while the pilot's spreads and costs depend on the field A4
+  settles. This changes §11's order only (no instrument, band, margin,
+  seed block or size rule) and is counted as Stage A's one pre-unblinding
+  amendment.
+  - A3 runs on the 3-family schedule above (seating does not affect an
+    exact A/A test). A4 reads on A3's states as registered.
+  - **If A4 admits H? (early v5-M) as a fourth family:** a block becomes
+    12 tables (4 homogeneous, 8 mixed; each mixed table seats three of the
+    four families, the cyclic triples twice), chunks become 12 units, and
+    the pilot is rounded up to whole blocks of 12: **2,004 P deals, 408 L
+    matches, 408 Z matches.** The pilot reader's chunk and size constants
+    change to match and nothing else; its new md5 is added here before the
+    pilot runs. G2 stays on homogeneous tables only. Seed blocks are
+    unchanged.
+  - If A4 admits no fourth family, the sizes above stand.
+  - Pilot reader: scripts/mixed_field_pilot_sd.py (md5 ce98d626): refuses
+    any run whose seeds, sizes, nets or code md5s differ from this record;
+    outputs SDs, the n per guard and cost rows only, never a mean, sign or
+    z. G4 is not sized by the pilot (m_C comes from A6). Superseded after
+    A4 by md5 568942ee (below).
+- **A3 result (2026-12-16 02:12 PST): PASS.** v6.2 vs v6.2, seed block
+  1,952,000,000, one 9-unit chunk each: all 45 paired differences
+  exactly 0 (P 9, L 18, Z 18), and both arms' records identical in every
+  field (scripts/mixed_field_a3.py 7b303d9d; a3/a3.json 8b382f24; chunk
+  files P 73ba91b7, L 9560f10d, Z 06b6e81f).
+- **A4 result (2026-12-16 02:25 PST): PASS, four families.** Replay
+  byte-identical in P, L and Z; pool 7,281 decisions, 5,000 drawn
+  (a4/a4.json 9d5e3193, a4/states.jsonl affa9ea9). No held-out member
+  reaches 0.90 with any T member (highest: v3-m7 0.512, v4-m10 0.439,
+  rules-bot 0.547, search-bot 0.542, moon-attacker 0.433, early v5-M
+  0.546), and no held-out pair reaches 0.90 (highest rules-bot |
+  search-bot 0.817, within the registered H2 family; highest across
+  families 0.509). **The field is {rules-bot, search-bot, moon-attacker},
+  {v3-m7}, {v4-m10}, {early v5-M}**, so the 12-table blocks and the pilot
+  sizes 2,004 P / 408 L / 408 Z above apply.
+  - The driver's default seating stays the 3-family one (its md5 is
+    frozen), so every run from here passes the four families explicitly
+    (`--families`, recorded in each manifest).
+  - **Pilot reader after A4** (user decision 2026-12-16, before the
+    pilot): scripts/mixed_field_pilot_sd.py md5 568942ee. Chunk 12, sizes
+    2,004 / 408 / 408, G2's n_eff = n/12; and one addition beyond the
+    size change, approved by the user: it refuses a pilot whose manifest
+    seats any grouping other than A4's four families. The check only
+    refuses; it changes no number. A 12-unit scratch block (seed
+    1,940,200,000, P and L) seated each family on exactly 9 of the 36
+    opponent seats.
+- **Variance pilot (2026-12-16 02:57 PST): n rule read.** 8a89da90 vs
+  v6.2, seed block 1,951,000,000, the four families, P 2,004 / L 408 /
+  Z 408, chunks of 12 (pilot/pilot_sd.json 3deeae0d). SDs only; no mean,
+  sign or z was computed for output, and the pilot data serve no other
+  purpose.
+
+  | guard | SD per unit | n (units) |
+  |---|---|---|
+  | G1 points, P | 4.555 | 51,336 deals |
+  | G2 points, P homogeneous: H2 | 4.916 (167 tables) | 79,716 deals |
+  | G2: v3-m7 | 3.994 | 52,632 deals |
+  | G2: v4-m10 | 2.614 | 22,536 deals |
+  | G2: early v5-M | 3.980 | 52,260 deals |
+  | G3 placement, L | 0.564 | 2,196 matches |
+  | G4 shrink, L+Z | 0.824 (SD only; m_C from A6) | runs at 2,196 |
+  | A6 ĝ_ref, L+Z (info) | 0.765 | |
+
+  **Sizes from here: P 79,716 deals (set by G2's H2 family), L and Z
+  2,196 matches each**, for the A5 runs and for every Stage B guard use.
+  - **Cost (A7):** P 145.7 s, L 1,534.3 s, Z 1,551.5 s per 1,000 units on
+    12 processes (docs/speed_ledger.md); one guard use quotes **5.11 h**,
+    under the 24 h cap.
+- **A5 runs (2026-12-16, mode "full speed", 16 processes, before any
+  readout).** D1 v3-m7 vs v6.2 (seed block 1,953,000,000): P 79,716
+  deals, L 2,196 matches. D2 8a89da90 vs v6.2 (1,954,000,000): P 79,716,
+  L 2,196, Z 2,196. All chunk files complete (6,643 P and 183 L/Z chunks
+  of 12). Wall times in docs/speed_ledger.md; D2, which is exactly one
+  guard use for a candidate like 8a89da90, took 4.67 h.
+- **A5/A6 readout script, fixed before it reads D1 or D2:**
+  scripts/mixed_field_a5_a6.py md5 32a8b88f. It refuses runs whose seed
+  block, sizes, chunk, nets, families or code md5s differ from this
+  record; each unit is one seed and one cluster (SE = SD/√n); it applies
+  §6's rules as registered: D1 z ≥ 3 worse on P and on L, else halt; D2
+  on L agrees at z ≥ 1.645 for v6.2, contradicts at z ≤ −1.645, D2 on P
+  reported with no band; A6 g = place(Z) − place(L) on v6.2's arm of D2,
+  paired by match, m_C = ½ĝ if z(g) ≥ 2, else G4 report-only. It was
+  checked only on scratch runs (seeds 1,940,100,000 and 1,940,200,000),
+  against an independent numpy computation.
+- **Code** (md5, first 8 hex; branch mixed-field-ports @ eaa1f2f):
+  - mixed_field.py 4cffb23d; scripts/mixed_field_run.py ea53ebe0;
+    scripts/mixed_field_nulls.py 550088f9; scripts/r9_preflight.py
+    82da6582; hearts_env.cp313-win_amd64.pyd 829e43d3.
+  - Ports: cards.py 2ca14095, rules_bot.py 8bccc190, moon_attacker.py
+    5a19859d, sampler.py 9e4677d6, sim.py d0389e3a, search_bot.py
+    2d2bef9a, v8math.py 08f98138, fast_rollout.py c92173ba,
+    cpp/bruno_rollout.cpp 2df25520, cpp/CMakeLists.txt 94db22d0, built
+    module _bruno_rollout.cp313-win_amd64.pyd 6f75b0eb.
+  - Checks: scripts/hearts_bench_port_record.js e6e4bac7,
+    scripts/hearts_bench_port_fidelity.py 45af9aad,
+    scripts/hearts_bench_rollout_equiv.py b08369ff.
+  - Each run's manifest records these md5s and the rollout path; a run
+    whose code differs from this list is not a Stage A run.
+- **Nets:** v6.2 d6990fa1 (reference), 8a89da90, v6.1 710c2102,
+  v3-m7 2e1f46e2, v4-m10 36bba8fa, early v5-M a0331167, arm a a9653255,
+  arm b 8b1d1551, shooter_agg_v1b 83788e4c, shooter_sel_v1 f5707496,
+  shooter_sel_v2 0c0a26b1.
+
+## 14. Stage A outcome (2026-12-16 13:06 PST)
+Readout scripts/mixed_field_a5_a6.py (32a8b88f) on D1 and D2;
+equity_data/mixed_field/a5/a5_a6.json 8ed0319e. Full write-up:
+docs/mixed_eval_field_stage_a_results.md.
+
+- A1–A4 PASS (above); A7 cost rows in docs/speed_ledger.md.
+- **A5 D1: PASS.** v3-m7 worse than v6.2 by +0.869 pts/deal (z 33.1) on
+  P and +0.332 placement (z 15.0) on L.
+- **A5 D2: contradicts.** On L, 8a89da90 places better than v6.2 by
+  0.026 (z −2.29, 95% CI −0.048 to −0.004). On P (no band), 8a89da90
+  scores worse by +0.219 pts/deal (z 13.9).
+- **A6: not detected.** v6.2's context gap place(Z) − place(L) = −0.015
+  (z −0.97, CI −0.046 to +0.016). G4 is report-only on this field.
+- **Consequence, as registered:** Stage A is not halted (D1 passed), but
+  the D2 reading means the field is **not used as a guard until the user
+  reviews it**. Stage B does not start before that review.
+
+## 15. User review (2026-12-16 18:10 PST): field accepted as a guard
+The user reviewed the Stage A outcome and accepted the field.
+- **Basis:** the D2 contradiction is explained by a real property of
+  v6.2, not by the instrument. The exploratory breakdown of D2
+  (docs/mixed_eval_field_stage_a_results.md) and the moon replay on
+  training-eligible opponents (docs/moon_replay_results.md) both show
+  v6.2 trading points on deals without a moon for fewer moons conceded;
+  the field detected that trade, which is the instrument working.
+- **Effect, as registered (§7, §10):** Stage B's rules apply to the next
+  ordinary-play candidate that has passed its own screen: G1, G2 and G3
+  at the margins of §7 and the sizes of §13 (P 79,716 deals, L 2,196
+  matches), fresh 1,000,000-wide sub-blocks from 2,000,000,000 in order
+  of use, every use logged in equity_data/mixed_field/uses.jsonl. G4 is
+  reported only (A6). The field is a guard beside the match gate, never
+  the sole judge; the graduation path of §2 is unchanged.
+- No registered rule, margin, size or seed changed in this review.

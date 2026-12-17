@@ -1911,3 +1911,85 @@ three nets (diag, v6.2 trace, anchor at width 238).
 
 The quote was about 12 h (plausible 9–18 h); it came in at 10 h 55 m.
 Results: docs/field_split_results.md.
+
+## 2026-12-15: Mixed evaluation field — null contracts (stage A2), Python vs C++ rollouts
+The bots here and in the next section are our ports of Bruno Tourwé's
+rules-bot, search-bot and moon-attacker
+([hearts-bench-findings](https://github.com/brunotourwe/hearts-bench-findings);
+not affiliated with or endorsed by him, any bugs are ours, and these are
+our measurements, not his bench's). Our search-bot runs without his
+900 ms deadline, so its timings are not directly comparable with his
+bench.
+
+Same config for both rows: `scripts/mixed_field_nulls.py`, candidate
+8a89da90 vs reference v6.2, seed 1,950,000,000; 6 worker processes
+in parallel (one per job), below-normal priority (mode "low priority");
+desktop otherwise idle. Per job: P = 36 deals (two arms), L and Z = 9
+matches (two arms); "inst" = the instrumented repeat.
+
+| search-bot rollouts | P | P inst | L | L inst | Z | Z inst | whole run |
+|---|---|---|---|---|---|---|---|
+| Python (port) | 126.8 s | 292.3 s | 201.3 s | 477.9 s | 190.4 s | 447.7 s | 482.4 s |
+| C++ (cpp/bruno_rollout.cpp) | 34.5 s | 84.5 s | 71.1 s | 190.9 s | 71.9 s | 190.5 s | 197.2 s |
+
+Every chunk file of the two runs is byte-identical. Plain-run speedups:
+P 3.7×, L 2.8×, Z 2.6×.
+
+Single-process profile (18 P deals, v6.2 vs v6.2, idle machine, Python
+rollouts): 45.1 s wall, of which search-bot rollouts 28.4 s and world
+sampling 0.44 s. Prereg check A1 search rows (2,000 decisions, single
+process, run beside another single-process check): Python 0.409 s per
+decision; C++ 0.007 s per decision.
+
+## 2026-12-16: Mixed evaluation field — A3, A4 and the variance pilot
+All rows: `scripts/mixed_field_run.py` (C++ search-bot rollouts), mode
+"low priority" (below-normal priority), desktop otherwise lightly used.
+Each unit plays both arms (candidate and reference) on common seeds.
+
+| run | candidate vs ref | field | units | chunk | procs | wall | per 1,000 units |
+|---|---|---|---|---|---|---|---|
+| A3 P | v6.2 vs v6.2 | 3 families | 9 deals | 9 | 1 | 12 s | n/a |
+| A3 L | v6.2 vs v6.2 | 3 families | 9 matches | 9 | 1 | 78 s | n/a |
+| A3 Z | v6.2 vs v6.2 | 3 families | 9 matches | 9 | 1 | 81 s | n/a |
+| pilot P | 8a89da90 vs v6.2 | 4 families | 2,004 deals | 12 | 12 | 292 s | 145.7 s |
+| pilot L | 8a89da90 vs v6.2 | 4 families | 408 matches | 12 | 12 | 626 s | 1,534.3 s |
+| pilot Z | 8a89da90 vs v6.2 | 4 families | 408 matches | 12 | 12 | 633 s | 1,551.5 s |
+
+A4 (`scripts/mixed_field_a4.py`, 3 processes in parallel, one per run
+type, replaying A3 with every member asked at each decision, 14 members):
+P 75.3 s, L 721.7 s, Z 750.2 s (in parallel, so about 750 s of wall time
+plus the readout).
+
+Guard-use quote from the pilot rows at the pilot's n (P 79,716 deals,
+L and Z 2,196 matches each, 12 procs): 5.11 h, under the 24 h cap. Valid
+for a candidate as fast as 8a89da90 on this field.
+
+### 2026-12-16: Mixed evaluation field — A5 runs (full speed)
+`scripts/mixed_field_run.py`, mode "full speed" (16 processes on 8 cores /
+16 threads, pool at below-normal priority), four-family field, chunks of
+12, reference v6.2; one run at a time.
+
+| run | candidate | units | wall | per 1,000 units |
+|---|---|---|---|---|
+| D1 P | v3-m7 | 79,716 deals | 9,230 s | 115.8 s |
+| D1 L | v3-m7 | 2,196 matches | 2,402 s | 1,093.8 s |
+| D2 P | 8a89da90 | 79,716 deals | 10,958 s | 137.5 s |
+| D2 L | 8a89da90 | 2,196 matches | 2,932 s | 1,335.2 s |
+| D2 Z | 8a89da90 | 2,196 matches | 2,937 s | 1,337.4 s |
+
+D2 is one full guard use for a candidate as fast as 8a89da90: 16,827 s
+(4.67 h) at full speed, against the pilot's 5.11 h quote at 12 processes.
+
+### 2026-12-16: Moon replay (exploratory, full speed)
+`scripts/moon_replay.py`, mode "full speed" (16 processes on 8 cores / 16
+threads, pool at below-normal priority), 9,000 deals in 1,000 chunks of 9,
+both arms (8a89da90 and v6.2) per deal, training-eligible field (shooter
+clones, 8a89da90, v6.1). Desktop lightly used (doc editing) during cf.
+
+| step | work | wall |
+|---|---|---|
+| play | 9,000 deals × 2 arms, v6.2 decisions instrumented | 3,867 s |
+| cf | every alternative card at each test decision in 1,509 conceded moons (875 by 8a89da90, 634 by v6.2), plus 13,882 intervention replays, plus every 10th deal replayed | 6,289 s |
+| report | | under 1 min |
+
+Whole run 10,156 s (2.82 h). Results: docs/moon_replay_results.md.

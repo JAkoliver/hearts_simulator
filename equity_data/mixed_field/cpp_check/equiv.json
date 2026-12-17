@@ -1,0 +1,16 @@
+{
+ "rows": "equity_data/mixed_field/fidelity/a1_rows.jsonl",
+ "worlds_per_view": 4,
+ "results": {
+  "views": 10000,
+  "rollouts": 179892,
+  "plays": 5145136,
+  "seq_bad": 0,
+  "score_bad": 0,
+  "search_rows": 2000,
+  "search_totals_bad": 0
+ },
+ "pass": true,
+ "seconds": 1006.6,
+ "first_failures": []
+}
