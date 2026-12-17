@@ -7,7 +7,8 @@ opponents only**: the mixed-field prereg (§7) forbids using its held-out
 members for anything outside a registered guard use.
 
 ## Setup
-`scripts/moon_replay.py` (md5 d90e5b69), seed block 1,730,000,000 (unused
+`scripts/moon_replay.py` (md5 d90e5b69; a597a42f adds `--arm-a` and
+`--block` and reproduces this run's play files byte for byte), seed block 1,730,000,000 (unused
 before), 9,000 deals with zero context, in 1,000 chunks of one 9-table
 block schedule (3 homogeneous, 6 mixed tables).
 - **Opponents:** the three shooter clones (agg_v1b, sel_v1, sel_v2) as one
@@ -130,3 +131,32 @@ Output equity_data/moon_replay/cost.json (md5 0163165d).
   known in hindsight to end in a moon. Playing "stopping" cards whenever
   the router fires would also pay on false alarms, which is what costs
   v6.2 0.23 pts/deal on no-moon deals; this data cannot price that.
+
+## C: the moon-defense position set (a fast screen)
+`scripts/moon_defense_set.py` turns this replay into a fixed set of
+positions that any net can be run through in minutes.
+- **Stop set (1,109):** one position per conceded moon that was
+  stoppable after the router fired (625 from 8a89da90's deals, 484 from
+  v6.2's), at the first such decision.
+- **False-alarm set (2,000):** deals where nobody shot in either arm;
+  one position per (deal, arm) at the first router-fired decision, a
+  seeded draw of 1,000 per arm from 5,211 / 5,207.
+- From each position the evaluated net takes over the test seat and plays
+  to the end of the deal; opponents, noise and seeds are unchanged.
+- Set md5 1596efbb (manifest in equity_data/moon_defense_set/).
+- **Null contract PASS:** 8a89da90 and v6.2 each reproduce the replay's
+  recorded outcome on every one of their own positions (1,625 / 1,484).
+
+Each net concedes every moon on its own stop positions by construction,
+so only paired differences against a reference on the same positions
+mean anything (`compare`). First reading, v6.2 − 8a89da90:
+
+| set | points | opponent moons | first card differs |
+|---|---|---|---|
+| stop (1,109) | −3.72 (z −7.9) | −0.170 (z −8.7) | 614 |
+| false alarm (2,000) | **+0.40 (z +6.3)** | 0 | 800 |
+
+The set reproduces the trade-off in minutes: v6.2 stops more moons from
+threatened positions and pays about 0.4 points from false alarms. On
+v6.2's own conceded positions, 8a89da90 playing on would have stopped
+32% of the moons.

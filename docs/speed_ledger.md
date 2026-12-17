@@ -1993,3 +1993,13 @@ clones, 8a89da90, v6.1). Desktop lightly used (doc editing) during cf.
 | report | | under 1 min |
 
 Whole run 10,156 s (2.82 h). Results: docs/moon_replay_results.md.
+
+### 2026-12-16: Moon-defense position set (C), evaluations
+`scripts/moon_defense_set.py eval`, 3,109 positions (each played from the
+position to the end of the deal, opponents from the moon replay's field),
+16 processes, mode "full speed", desktop otherwise idle.
+
+| net | positions | wall |
+|---|---|---|
+| 8a89da90 | 3,109 | 227 s |
+| v6.2 | 3,109 | 327 s |

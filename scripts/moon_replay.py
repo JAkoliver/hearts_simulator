@@ -79,7 +79,7 @@ def agent(spec):
             from verify_shooter import load_clone
             net = load_clone(os.path.join(ROOT, SHOOTERS[name]))[0]
         else:
-            net = mf._load_net(NETS[name])
+            net = mf._load_net(NETS.get(name, name))   # a member name or a checkpoint path
         _AG[spec] = mf.NetAgent(net, TAU if noisy else None)
     return _AG[spec]
 
@@ -183,23 +183,24 @@ def moon_seat(scores):
     return scores.index(0) if (s[0] == 0 and s[1:] == [26, 26, 26]) else -1
 
 
-def schedule():
+def schedule(block=BLOCK):
     import mixed_field as mf
-    return mf.Schedule(FAMILIES, BLOCK)
+    return mf.Schedule(FAMILIES, block)
 
 
 def play_job(job):
-    chunk, block, out = job
+    chunk, block, out = job[:3]
+    arms = dict(ARMS, a=job[3]) if len(job) > 3 and job[3] else ARMS
     import headroom
     headroom.apply_process_priority(True)
     import mixed_field as mf
-    sched = schedule()
+    sched = schedule(block)
     rows = []
     for i in range(CHUNK):
         idx = chunk * CHUNK + i
         seat, specs = mf.seating(sched, idx)
         row = {'i': idx, 'seat': seat}
-        for arm, test in ARMS.items():
+        for arm, test in arms.items():
             sp = list(specs)
             sp[seat] = test
             acts, scores, recs, hands, pdir = play(idx, block, sp, seat, instrument=True)
@@ -303,7 +304,12 @@ def cmd_play(a):
     preflight(a.mode)
     todo = [c for c in range(a.units // CHUNK)
             if not os.path.exists(os.path.join(a.out, 'play', f'{c:05d}.jsonl'))]
-    secs = run_pool(play_job, [(c, BLOCK, a.out) for c in todo], a.procs, 'play', a.out)
+    block = BLOCK if a.block is None else a.block
+    if a.arm_a and not os.path.isfile(a.arm_a):
+        raise SystemExit(f'--arm-a: no such checkpoint {a.arm_a}')
+    with open(os.path.join(a.out, 'run.log'), 'a') as f:
+        f.write(f'PLAY START block {block}, arm a {a.arm_a or ARMS["a"]}, arm b {ARMS["b"]}\n')
+    secs = run_pool(play_job, [(c, block, a.out, a.arm_a) for c in todo], a.procs, 'play', a.out)
     with open(os.path.join(a.out, 'run.log'), 'a') as f:
         f.write(f'PLAY DONE {len(todo)} chunks ({len(todo) * CHUNK} deals) in {secs:.0f} s '
                 f'on {a.procs} procs, mode "{a.mode}"\n')
@@ -468,6 +474,8 @@ def main():
     ap.add_argument('--units', type=int)
     ap.add_argument('--procs', type=int, default=16)
     ap.add_argument('--out', default=OUT)
+    ap.add_argument('--arm-a', help='play: candidate checkpoint for arm a (default 8a89da90)')
+    ap.add_argument('--block', type=int, help='play: seed block (default the replay block)')
     a = ap.parse_args()
     if a.cmd in ('play', 'cf') and not a.mode:
         raise SystemExit("--mode (the user's mode for this launch) is required")
