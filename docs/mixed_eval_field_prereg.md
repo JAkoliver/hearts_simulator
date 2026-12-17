@@ -523,3 +523,20 @@ docs/mixed_eval_field_stage_a_results.md.
 - **Consequence, as registered:** Stage A is not halted (D1 passed), but
   the D2 reading means the field is **not used as a guard until the user
   reviews it**. Stage B does not start before that review.
+
+## 15. User review (2026-12-16 18:10 PST): field accepted as a guard
+The user reviewed the Stage A outcome and accepted the field.
+- **Basis:** the D2 contradiction is explained by a real property of
+  v6.2, not by the instrument. The exploratory breakdown of D2
+  (docs/mixed_eval_field_stage_a_results.md) and the moon replay on
+  training-eligible opponents (docs/moon_replay_results.md) both show
+  v6.2 trading points on deals without a moon for fewer moons conceded;
+  the field detected that trade, which is the instrument working.
+- **Effect, as registered (§7, §10):** Stage B's rules apply to the next
+  ordinary-play candidate that has passed its own screen: G1, G2 and G3
+  at the margins of §7 and the sizes of §13 (P 79,716 deals, L 2,196
+  matches), fresh 1,000,000-wide sub-blocks from 2,000,000,000 in order
+  of use, every use logged in equity_data/mixed_field/uses.jsonl. G4 is
+  reported only (A6). The field is a guard beside the match gate, never
+  the sole judge; the graduation path of §2 is unchanged.
+- No registered rule, margin, size or seed changed in this review.

@@ -124,4 +124,6 @@ influence; the no-moon group is deals where nobody shot under either net,
 the right place to see false-alarm cost, but still a post-hoc cut.
 
 ## Next
-- User review of the field before any guard use (prereg §6 A5 D2).
+- **Field accepted by the user 2026-12-16 18:10 PST** (prereg §15): Stage B's
+  guard rules apply to the next ordinary-play candidate that has passed its
+  own screen. G4 is report-only.
